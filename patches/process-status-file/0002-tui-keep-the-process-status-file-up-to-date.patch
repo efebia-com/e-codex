@@ -1,4 +1,4 @@
-From be1f2b9fcff16d020b07d30c379974471f5bc2d6 Mon Sep 17 00:00:00 2001
+From 28a7b0b45e392c1328ed7559bd778fa2843de63a Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Wed, 18 Nov 2026 12:18:32 +0100
 Subject: [PATCH 2/2] tui: keep the process status file up to date
@@ -32,10 +32,10 @@ index 79ae4afa11..06a166112d 100644
  codex-realtime-webrtc = { workspace = true }
  futures = { workspace = true }
 diff --git a/codex-rs/tui/src/app.rs b/codex-rs/tui/src/app.rs
-index 4f175ec6d3..b153ff70d3 100644
+index d724daa2b5..80f73e372b 100644
 --- a/codex-rs/tui/src/app.rs
 +++ b/codex-rs/tui/src/app.rs
-@@ -1428,6 +1428,10 @@ impl App {
+@@ -1412,6 +1412,10 @@ impl App {
                      );
                      self.chat_widget.pre_draw_tick();
                      self.refresh_agents_overview_usage(app_server, tui.frame_requester());

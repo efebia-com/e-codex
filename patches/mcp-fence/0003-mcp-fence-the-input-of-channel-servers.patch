@@ -1,4 +1,4 @@
-From f05ff4b4946b5a78b94de299cd0c75c444bb2428 Mon Sep 17 00:00:00 2001
+From 27eb7677284caaf5e4ed5d08b06f774da9af7a73 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:47:40 +0100
 Subject: [PATCH 3/3] mcp: fence the input of channel servers
@@ -1133,10 +1133,10 @@ index 0a3efb769d..a8fe9b9b48 100644
  
      let requested_capabilities = params.capabilities.clone();
 diff --git a/codex-rs/codex-mcp/src/runtime.rs b/codex-rs/codex-mcp/src/runtime.rs
-index c22c529993..10457ed6e6 100644
+index 791f44503c..e0e22f6368 100644
 --- a/codex-rs/codex-mcp/src/runtime.rs
 +++ b/codex-rs/codex-mcp/src/runtime.rs
-@@ -783,6 +783,18 @@ impl McpRuntime {
+@@ -789,6 +789,18 @@ impl McpRuntime {
          self.elicitation_router.channels.take_receiver()
      }
  

@@ -1,4 +1,4 @@
-From f07d5f2307ea7e01c7d8375ade82247044448bea Mon Sep 17 00:00:00 2001
+From 47ca5d648add644c646614a397d8fc3782b153c0 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:50:07 +0100
 Subject: [PATCH 2/2] tui: show status line items from an external JSON file
@@ -47,10 +47,10 @@ them as unknown ids.
  create mode 100644 codex-rs/tui/src/status_line_file_tests.rs
 
 diff --git a/codex-rs/tui/src/app.rs b/codex-rs/tui/src/app.rs
-index a83022f433..4f175ec6d3 100644
+index 766afaa4fc..d724daa2b5 100644
 --- a/codex-rs/tui/src/app.rs
 +++ b/codex-rs/tui/src/app.rs
-@@ -1421,6 +1421,11 @@ impl App {
+@@ -1405,6 +1405,11 @@ impl App {
                      if let Some(owner) = self.background_voice.as_mut() {
                          owner.refresh_realtime_microphone_level();
                      }
@@ -63,10 +63,10 @@ index a83022f433..4f175ec6d3 100644
                      self.refresh_agents_overview_usage(app_server, tui.frame_requester());
                      let rendered_area = self.render_chat_widget_frame(tui, screen_size)?;
 diff --git a/codex-rs/tui/src/app/tests/session_lifecycle_requests.rs b/codex-rs/tui/src/app/tests/session_lifecycle_requests.rs
-index cecfe93125..5aac2f2f20 100644
+index 1621cdaa47..85aba943ad 100644
 --- a/codex-rs/tui/src/app/tests/session_lifecycle_requests.rs
 +++ b/codex-rs/tui/src/app/tests/session_lifecycle_requests.rs
-@@ -2076,8 +2076,10 @@ async fn read_only_history_hides_the_statusline_until_interactive_resume() -> Re
+@@ -2227,8 +2227,10 @@ async fn read_only_history_hides_the_statusline_until_interactive_resume() -> Re
      assert!(app.chat_widget.statusline_state().is_some());
      let footer = render_bottom_popup(&app.chat_widget, /*width*/ 100);
      assert!(footer.contains(&thread_id.to_string()), "{footer}");
@@ -80,7 +80,7 @@ index cecfe93125..5aac2f2f20 100644
          token_usage_notification(thread_id, "turn-2", /*model_context_window*/ None),
          /*replay_kind*/ None,
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index 24592bfe7d..f04b1f821a 100644
+index e49a439619..3218f9d148 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
 @@ -53,7 +53,6 @@ use crate::app_command::AppCommand;
@@ -99,7 +99,7 @@ index 24592bfe7d..f04b1f821a 100644
  use codex_app_server_protocol::AskForApproval;
  use codex_config::types::ApprovalsReviewer;
  use codex_features::Feature;
-@@ -1914,7 +1914,7 @@ pub(crate) enum AppEvent {
+@@ -1918,7 +1918,7 @@ pub(crate) enum AppEvent {
      },
      /// Apply a user-confirmed status-line item ordering/selection.
      StatusLineSetup {
@@ -528,7 +528,7 @@ index 414db2ce0a..c88d45d2b0 100644
          status_line_from_segments(
              segments,
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 22205141b8..6dc740f3a0 100644
+index bbc8ca19fd..5a1f00c609 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
 @@ -399,6 +399,7 @@ use self::status_state::StatusIndicatorState;
@@ -539,7 +539,7 @@ index 22205141b8..6dc740f3a0 100644
  mod status_surface_commands;
  mod status_surfaces;
  mod statusline_reader;
-@@ -802,6 +803,8 @@ pub(crate) struct ChatWidget {
+@@ -804,6 +805,8 @@ pub(crate) struct ChatWidget {
      status_line_git_summary_pending: bool,
      // True once we've attempted a Git summary lookup for the current CWD.
      status_line_git_summary_lookup_complete: bool,
@@ -548,7 +548,7 @@ index 22205141b8..6dc740f3a0 100644
      // Cached workspace notification headline for the status line.
      status_line_workspace_headline: Option<String>,
      // Request ID for the async workspace headline fetch currently in flight.
-@@ -1242,6 +1245,7 @@ impl ChatWidget {
+@@ -1244,6 +1247,7 @@ impl ChatWidget {
              self.refresh_terminal_title();
          }
          self.refresh_status_line_if_workspace_headline_due();
@@ -557,10 +557,10 @@ index 22205141b8..6dc740f3a0 100644
          self.refresh_terminal_program_status();
      }
 diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
-index f27e7c4801..514570d43a 100644
+index 1e4a4cd4ab..96023045f9 100644
 --- a/codex-rs/tui/src/chatwidget/constructor.rs
 +++ b/codex-rs/tui/src/chatwidget/constructor.rs
-@@ -304,6 +304,7 @@ impl ChatWidget {
+@@ -311,6 +311,7 @@ impl ChatWidget {
              status_line_git_summary_cwd: None,
              status_line_git_summary_pending: false,
              status_line_git_summary_lookup_complete: false,
@@ -585,10 +585,10 @@ index 0000000000..1e9e55749f
 +"  Ready · build ok · staging deploy waiting for approval from the re…           "
 +"  ? for shortcuts                                                               "
 diff --git a/codex-rs/tui/src/chatwidget/status_controls.rs b/codex-rs/tui/src/chatwidget/status_controls.rs
-index f3f869ee9c..ef34270175 100644
+index e95b63c238..d93242b4a1 100644
 --- a/codex-rs/tui/src/chatwidget/status_controls.rs
 +++ b/codex-rs/tui/src/chatwidget/status_controls.rs
-@@ -122,7 +122,10 @@ impl ChatWidget {
+@@ -126,7 +126,10 @@ impl ChatWidget {
      /// Applies status-line item selection from the setup view to in-memory config.
      ///
      /// An empty selection persists as an explicit empty list.
@@ -600,7 +600,7 @@ index f3f869ee9c..ef34270175 100644
          tracing::info!(
              "status line setup confirmed with items: {items:#?}, use_theme_colors: {use_theme_colors}"
          );
-@@ -374,6 +377,7 @@ impl ChatWidget {
+@@ -378,6 +381,7 @@ impl ChatWidget {
              }),
          );
          preview_data.thread_id = self.thread_id;
@@ -677,7 +677,7 @@ index caf0ab1cb2..b493670b1d 100644
          return Err("Cannot combine --clear with status-line items.".into());
      }
 diff --git a/codex-rs/tui/src/chatwidget/status_surfaces.rs b/codex-rs/tui/src/chatwidget/status_surfaces.rs
-index 881cd0eebb..576bb9fb29 100644
+index 45ff5f1f70..369a570db6 100644
 --- a/codex-rs/tui/src/chatwidget/status_surfaces.rs
 +++ b/codex-rs/tui/src/chatwidget/status_surfaces.rs
 @@ -13,6 +13,7 @@ use crate::model_catalog::LUNA_RESERVE_MODEL;
@@ -915,7 +915,7 @@ index 0000000000..605be1d3ed
 +    );
 +}
 diff --git a/codex-rs/tui/src/lib.rs b/codex-rs/tui/src/lib.rs
-index 48edcda99d..8cb69a24a2 100644
+index cb2bcc87f2..884b4ab6b5 100644
 --- a/codex-rs/tui/src/lib.rs
 +++ b/codex-rs/tui/src/lib.rs
 @@ -232,6 +232,7 @@ mod startup_presentation;

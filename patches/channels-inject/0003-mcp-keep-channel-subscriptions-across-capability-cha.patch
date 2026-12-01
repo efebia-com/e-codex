@@ -1,4 +1,4 @@
-From e1882258232e2b59009e592da7ad49c1e6390c2e Mon Sep 17 00:00:00 2001
+From 3acea8af4a46551130ddef9d3b99484a2ef9fd55 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:43:23 +0100
 Subject: [PATCH 3/7] mcp: keep channel subscriptions across capability changes

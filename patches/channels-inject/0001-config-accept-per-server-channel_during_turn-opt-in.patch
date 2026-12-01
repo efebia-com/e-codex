@@ -1,4 +1,4 @@
-From bc315607ff0a3eac8f17df8609cda0517dca2d16 Mon Sep 17 00:00:00 2001
+From 201423508d7f1e5b8243e73af4935629a83783f4 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:42:15 +0100
 Subject: [PATCH 1/7] config: accept per-server channel_during_turn opt-in
@@ -60,10 +60,10 @@ index d893b0779e..a93cfdd880 100644
  fn app_tool_approval_restrictions_never_weaken_either_policy() {
      use AppToolApproval::Approve;
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index a5c199316c..a7ccbcbb12 100644
+index cb88adeb60..946ccdc33c 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -4435,6 +4435,11 @@
+@@ -4499,6 +4499,11 @@
            "description": "Pass this server's `notifications/claude/channel` notifications to the chat as input. Takes effect only when the server also declares the `claude/channel` experimental capability.",
            "type": "boolean"
          },
