@@ -1,4 +1,4 @@
-From 754922bd52f132ee4e39caeb1cb9823f09f8bd88 Mon Sep 17 00:00:00 2001
+From 5881f5640212b091b2a328c8d645b9447bb63a58 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:11 +0100
 Subject: [PATCH 3/4] codex-mcp: forward channel notifications of opted-in
@@ -585,10 +585,10 @@ index 9e471d15de..523f779028 100644
          && !initialize_result.protocol_version.has_initialize()
          && let Some(context) = tool_catalog_cache_context.take()
 diff --git a/codex-rs/codex-mcp/src/runtime.rs b/codex-rs/codex-mcp/src/runtime.rs
-index 75def52531..f0a957ff62 100644
+index 240c6b2ebe..262abc78d7 100644
 --- a/codex-rs/codex-mcp/src/runtime.rs
 +++ b/codex-rs/codex-mcp/src/runtime.rs
-@@ -774,6 +774,14 @@ impl McpRuntime {
+@@ -780,6 +780,14 @@ impl McpRuntime {
              .environments_match(selections, ready_environments)
      }
  

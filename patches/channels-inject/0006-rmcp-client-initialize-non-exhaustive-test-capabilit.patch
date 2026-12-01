@@ -1,8 +1,8 @@
-From 3520f1ce49bece0e15368555a79a33b0f3e127fc Mon Sep 17 00:00:00 2001
+From e85e2765b21dc140a459840c802ab68a872bb408 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 12:00:19 +0100
-Subject: [PATCH] rmcp-client: initialize non-exhaustive test capabilities via
- default
+Subject: [PATCH 6/7] rmcp-client: initialize non-exhaustive test capabilities
+ via default
 
 ---
  codex-rs/rmcp-client/src/custom_notifications_tests.rs | 6 ++----

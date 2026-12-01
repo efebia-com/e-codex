@@ -1,4 +1,4 @@
-From d1301092e7628fa04b9c50876606dfa0a1833a41 Mon Sep 17 00:00:00 2001
+From e62c7dc1e6f63a8fd446b4b221dd65560cdcd593 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:47:40 +0100
 Subject: [PATCH 2/3] mcp: report a recovering stdio server as starting
