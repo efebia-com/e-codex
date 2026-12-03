@@ -1,4 +1,4 @@
-From ffd1a69db70ad4e896fd3ac5418e69532b0e41ae Mon Sep 17 00:00:00 2001
+From db41267fef0939c5941510d86865a94fcefa6eb6 Mon Sep 17 00:00:00 2001
 From: Codex distribution build <build@localhost>
 Date: Fri, 20 Nov 2026 14:20:36 +0100
 Subject: [PATCH] Support a build-time CLI display version
@@ -24,7 +24,7 @@ Subject: [PATCH] Support a build-time CLI display version
  17 files changed, 35 insertions(+), 25 deletions(-)
 
 diff --git a/codex-rs/cli/src/main.rs b/codex-rs/cli/src/main.rs
-index 0e01eab976..487d841507 100644
+index 37175416f9..de9519dc26 100644
 --- a/codex-rs/cli/src/main.rs
 +++ b/codex-rs/cli/src/main.rs
 @@ -118,7 +118,7 @@ use codex_terminal_detection::TerminalName;

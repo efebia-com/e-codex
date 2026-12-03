@@ -1,4 +1,4 @@
-From 47ca5d648add644c646614a397d8fc3782b153c0 Mon Sep 17 00:00:00 2001
+From 89d39471710ac0cebb0cae1ea125939123ed506c Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:50:07 +0100
 Subject: [PATCH 2/2] tui: show status line items from an external JSON file
@@ -80,7 +80,7 @@ index 1621cdaa47..85aba943ad 100644
          token_usage_notification(thread_id, "turn-2", /*model_context_window*/ None),
          /*replay_kind*/ None,
 diff --git a/codex-rs/tui/src/app_event.rs b/codex-rs/tui/src/app_event.rs
-index e49a439619..3218f9d148 100644
+index d26a373873..8f5db1ec00 100644
 --- a/codex-rs/tui/src/app_event.rs
 +++ b/codex-rs/tui/src/app_event.rs
 @@ -53,7 +53,6 @@ use crate::app_command::AppCommand;
@@ -99,7 +99,7 @@ index e49a439619..3218f9d148 100644
  use codex_app_server_protocol::AskForApproval;
  use codex_config::types::ApprovalsReviewer;
  use codex_features::Feature;
-@@ -1918,7 +1918,7 @@ pub(crate) enum AppEvent {
+@@ -1919,7 +1919,7 @@ pub(crate) enum AppEvent {
      },
      /// Apply a user-confirmed status-line item ordering/selection.
      StatusLineSetup {

@@ -1,4 +1,4 @@
-From 1b6563ef3ac0c7899f654d90de08d712caea06c3 Mon Sep 17 00:00:00 2001
+From 8ae02076f48265280fdaebbf1283d7c7a50f2be8 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:50:06 +0100
 Subject: [PATCH 1/2] config: add tui.status_line_file
@@ -34,10 +34,10 @@ index eb1afb6029..143ec26394 100644
      ///
      /// When set, the TUI renders the selected items into the terminal window/tab title.
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index adc61930fa..cb88adeb60 100644
+index 41286c4df5..94263519c7 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -5914,6 +5914,15 @@
+@@ -5929,6 +5929,15 @@
            },
            "type": "array"
          },
@@ -53,7 +53,7 @@ index adc61930fa..cb88adeb60 100644
          "status_line_provider": {
            "allOf": [
              {
-@@ -9422,4 +9431,4 @@
+@@ -9429,4 +9438,4 @@
    },
    "title": "ConfigToml",
    "type": "object"
@@ -61,10 +61,10 @@ index adc61930fa..cb88adeb60 100644
 \ No newline at end of file
 +}
 diff --git a/codex-rs/core/src/config/config_tests.rs b/codex-rs/core/src/config/config_tests.rs
-index b05be8aaa0..a93a08352c 100644
+index 5c8016b470..0cdaf8ebb9 100644
 --- a/codex-rs/core/src/config/config_tests.rs
 +++ b/codex-rs/core/src/config/config_tests.rs
-@@ -1483,6 +1483,7 @@ fn config_toml_deserializes_model_availability_nux() {
+@@ -1486,6 +1486,7 @@ fn config_toml_deserializes_model_availability_nux() {
              status_line: None,
              status_line_provider: None,
              status_line_use_colors: true,
@@ -72,7 +72,7 @@ index b05be8aaa0..a93a08352c 100644
              terminal_title: None,
              theme: None,
              pet: None,
-@@ -4830,6 +4831,7 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
+@@ -4833,6 +4834,7 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
              status_line: None,
              status_line_provider: None,
              status_line_use_colors: true,
@@ -81,10 +81,10 @@ index b05be8aaa0..a93a08352c 100644
              theme: None,
              pet: None,
 diff --git a/codex-rs/core/src/config/mod.rs b/codex-rs/core/src/config/mod.rs
-index e19b60095e..c3beb3bdbd 100644
+index 79683927fc..15c0ac66b8 100644
 --- a/codex-rs/core/src/config/mod.rs
 +++ b/codex-rs/core/src/config/mod.rs
-@@ -896,6 +896,9 @@ pub struct Config {
+@@ -908,6 +908,9 @@ pub struct Config {
      /// Whether to color status line items with colors from the active syntax theme.
      pub tui_status_line_use_colors: bool,
  
@@ -94,7 +94,7 @@ index e19b60095e..c3beb3bdbd 100644
      /// Ordered list of terminal title item identifiers for the TUI.
      ///
      /// When unset, the TUI defaults to: `activity` and `project`.
-@@ -5036,6 +5039,7 @@ impl Config {
+@@ -5088,6 +5091,7 @@ impl Config {
                  .as_ref()
                  .map(|t| t.status_line_use_colors)
                  .unwrap_or(true),
@@ -103,10 +103,10 @@ index e19b60095e..c3beb3bdbd 100644
              tui_theme: cfg.tui.as_ref().and_then(|t| t.theme.clone()),
              tui_pet: cfg.tui.as_ref().and_then(|t| t.pet.clone()),
 diff --git a/codex-rs/thread-manager-sample/src/main.rs b/codex-rs/thread-manager-sample/src/main.rs
-index 05b8d8555b..8efaf1cd17 100644
+index 050a187e7f..2b986e5625 100644
 --- a/codex-rs/thread-manager-sample/src/main.rs
 +++ b/codex-rs/thread-manager-sample/src/main.rs
-@@ -314,6 +314,7 @@ async fn new_config(
+@@ -315,6 +315,7 @@ async fn new_config(
          tui_status_line: None,
          tui_status_line_provider: None,
          tui_status_line_use_colors: true,

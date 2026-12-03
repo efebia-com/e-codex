@@ -1,4 +1,4 @@
-From a6a2a563e175f66aaa7129dae5240d87d7284ea0 Mon Sep 17 00:00:00 2001
+From 307bbe32711cc1f53644afc7a6c7953aea0cbe71 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:54:13 +0100
 Subject: [PATCH 1/2] mcp: pass session and thread ids to stdio servers that
@@ -51,10 +51,10 @@ index dffd3215de..d88db512d9 100644
                      }
                  }
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index f508a95eea..3db845a5a1 100644
+index 8640fcd26a..8049993966 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
-@@ -50,6 +50,7 @@ pub use sandbox_metadata::MCP_SANDBOX_STATE_CAPABILITY;
+@@ -47,6 +47,7 @@ pub use sandbox_metadata::MCP_SANDBOX_STATE_CAPABILITY;
  pub use sandbox_metadata::MCP_SANDBOX_STATE_META_CAPABILITY;
  pub use sandbox_metadata::SandboxState;
  pub use server_key::McpServerKey;
@@ -62,7 +62,7 @@ index f508a95eea..3db845a5a1 100644
  pub use tool_catalog_cache::McpToolCatalogCache;
  pub use tool_request_meta::McpToolRequestMetaHook;
  pub use tool_request_meta::McpToolRequestMetaProvider;
-@@ -159,6 +160,7 @@ mod sandbox_executable;
+@@ -156,6 +157,7 @@ mod sandbox_executable;
  mod sandbox_metadata;
  pub(crate) mod server;
  mod server_key;
@@ -397,7 +397,7 @@ index 0000000000..26a07f539c
 +    assert!(fixture::key(&thread_a, &plain) == fixture::key(&thread_b, &plain));
 +}
 diff --git a/codex-rs/config/src/lib.rs b/codex-rs/config/src/lib.rs
-index bc1793b33e..58d6a28142 100644
+index b2589949d8..00225da2c2 100644
 --- a/codex-rs/config/src/lib.rs
 +++ b/codex-rs/config/src/lib.rs
 @@ -25,6 +25,7 @@ mod in_app_browser_requirements;
@@ -408,7 +408,7 @@ index bc1793b33e..58d6a28142 100644
  mod mcp_edit;
  mod mcp_ema;
  mod mcp_ema_cancellation;
-@@ -187,6 +188,8 @@ pub use marketplace_edit::RemoveMarketplaceConfigOutcome;
+@@ -188,6 +189,8 @@ pub use marketplace_edit::RemoveMarketplaceConfigOutcome;
  pub use marketplace_edit::record_user_marketplace;
  pub use marketplace_edit::remove_user_marketplace;
  pub use marketplace_edit::remove_user_marketplace_config;
@@ -573,10 +573,10 @@ index 92b1743038..208e4c3f2c 100644
          }
      }
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 52ad445537..adc61930fa 100644
+index d31ea74976..41286c4df5 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -2984,6 +2984,7 @@
+@@ -3007,6 +3007,7 @@
                "type": "string"
              },
              "source": {
@@ -585,10 +585,10 @@ index 52ad445537..adc61930fa 100644
              }
            },
 diff --git a/codex-rs/core/src/session/mcp.rs b/codex-rs/core/src/session/mcp.rs
-index 98fa2132a9..47039e43cf 100644
+index 10903dae65..0006d29a37 100644
 --- a/codex-rs/core/src/session/mcp.rs
 +++ b/codex-rs/core/src/session/mcp.rs
-@@ -209,6 +209,10 @@ impl Session {
+@@ -206,6 +206,10 @@ impl Session {
              local_process_cwd,
          )
          .with_connection_pool(self.services.mcp_manager.connection_pool())
