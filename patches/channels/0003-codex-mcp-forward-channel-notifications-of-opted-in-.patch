@@ -1,4 +1,4 @@
-From 5881f5640212b091b2a328c8d645b9447bb63a58 Mon Sep 17 00:00:00 2001
+From 8db572ff2acb7a27efe8d36cabeed86b39caa9e9 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:11 +0100
 Subject: [PATCH 3/4] codex-mcp: forward channel notifications of opted-in
@@ -510,12 +510,12 @@ index b32953a412..b0d4fe21ad 100644
  async fn abandonment_is_ordered_and_exactly_once_when_the_native_waiter_is_dropped() {
      let (manager, _, _) = verification_fixture(AskForApproval::OnRequest, /*reviewer*/ None);
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index ea9cb05291..f508a95eea 100644
+index f52d5e203a..8640fcd26a 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
-@@ -5,6 +5,12 @@ pub use binding::SEARCH_CONNECTOR;
- pub use binding::SearchDiscovery;
- pub use binding::is_model_search_tool;
+@@ -2,6 +2,12 @@ pub use binding::McpBinding;
+ pub use binding::McpPermissionSource;
+ pub use binding::PreparedMcpCall;
  pub use binding_clients::McpResourceListing;
 +pub use channel::CHANNEL_CAPABILITY;
 +pub use channel::CHANNEL_NOTIFICATION_METHOD;
@@ -526,7 +526,7 @@ index ea9cb05291..f508a95eea 100644
  pub use client_capabilities::client_mcp_extensions;
  pub use client_tool_catalog::CodexAppsToolSnapshot;
  pub use codex_rmcp_client::McpProtocolMode;
-@@ -128,6 +134,7 @@ pub(crate) mod auth_elicitation;
+@@ -125,6 +131,7 @@ pub(crate) mod auth_elicitation;
  mod binding;
  pub(crate) mod binding_clients;
  mod catalog;

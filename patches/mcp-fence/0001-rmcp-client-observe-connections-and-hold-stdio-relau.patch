@@ -1,4 +1,4 @@
-From eaea38568e45d6be27266cbf8929244b66fbbff6 Mon Sep 17 00:00:00 2001
+From c2e4bdb60537d39ddd548f3900bc3b7b44f027aa Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:47:40 +0100
 Subject: [PATCH 1/3] rmcp-client: observe connections and hold stdio
@@ -609,7 +609,7 @@ index 8725f2730e..5c34d1bf69 100644
      assert!(first.recv().await.is_none());
      let delivered = second.recv().await.expect("replacement subscriber");
 diff --git a/codex-rs/rmcp-client/src/lib.rs b/codex-rs/rmcp-client/src/lib.rs
-index 149a486585..60af5f6ef5 100644
+index 91e81b0699..25a89012dc 100644
 --- a/codex-rs/rmcp-client/src/lib.rs
 +++ b/codex-rs/rmcp-client/src/lib.rs
 @@ -51,6 +51,7 @@ pub use auth_status::determine_streamable_http_auth_status;
@@ -628,12 +628,12 @@ index 149a486585..60af5f6ef5 100644
 +pub use rmcp_client::connection_status::ConnectionStatus;
  pub use rmcp_client::stdio_restart::StdioRestartGuard;
  pub use rmcp_client::stdio_restart::StdioRestartPolicy;
- pub use service_error::is_retryable_transport_error;
+ pub use service_error::mcp_error;
 diff --git a/codex-rs/rmcp-client/src/rmcp_client.rs b/codex-rs/rmcp-client/src/rmcp_client.rs
-index 8df31c8c81..7ef32fa325 100644
+index ad761cd2c9..f5a9fad771 100644
 --- a/codex-rs/rmcp-client/src/rmcp_client.rs
 +++ b/codex-rs/rmcp-client/src/rmcp_client.rs
-@@ -114,6 +114,8 @@ use crate::tool_list_changes::track_tool_list_changes;
+@@ -115,6 +115,8 @@ use crate::tool_list_changes::track_tool_list_changes;
  use crate::utils::build_default_headers;
  use codex_config::types::OAuthCredentialsStoreMode;
  
@@ -642,7 +642,7 @@ index 8df31c8c81..7ef32fa325 100644
  #[path = "stdio_handshake.rs"]
  mod stdio_handshake;
  #[path = "stdio_restart.rs"]
-@@ -430,6 +432,10 @@ pub struct RmcpClient {
+@@ -444,6 +446,10 @@ pub struct RmcpClient {
      tool_list_revision: Arc<AtomicU64>,
      cancel_requests_on_drop: AtomicBool,
      custom_notifications: CustomNotificationTaps,
@@ -653,7 +653,7 @@ index 8df31c8c81..7ef32fa325 100644
  }
  
  impl RmcpClient {
-@@ -512,6 +518,23 @@ impl RmcpClient {
+@@ -526,6 +532,23 @@ impl RmcpClient {
              .subscribe(method.into(), capability.into(), capacity)
      }
  
@@ -677,7 +677,7 @@ index 8df31c8c81..7ef32fa325 100644
      pub async fn new_in_process_client(
          factory: Arc<dyn InProcessTransportFactory>,
      ) -> io::Result<Self> {
-@@ -535,6 +558,8 @@ impl RmcpClient {
+@@ -549,6 +572,8 @@ impl RmcpClient {
              tool_list_revision: Arc::default(),
              cancel_requests_on_drop: AtomicBool::new(false),
              custom_notifications: CustomNotificationTaps::default(),
@@ -686,7 +686,7 @@ index 8df31c8c81..7ef32fa325 100644
          })
      }
  
-@@ -613,6 +638,8 @@ impl RmcpClient {
+@@ -627,6 +652,8 @@ impl RmcpClient {
              tool_list_revision: Arc::default(),
              cancel_requests_on_drop: AtomicBool::new(false),
              custom_notifications: CustomNotificationTaps::default(),
@@ -695,7 +695,7 @@ index 8df31c8c81..7ef32fa325 100644
          })
      }
  
-@@ -724,6 +751,8 @@ impl RmcpClient {
+@@ -738,6 +765,8 @@ impl RmcpClient {
              tool_list_revision: Arc::default(),
              cancel_requests_on_drop: AtomicBool::new(false),
              custom_notifications: CustomNotificationTaps::default(),
@@ -704,7 +704,7 @@ index 8df31c8c81..7ef32fa325 100644
          })
      }
  
-@@ -782,6 +811,7 @@ impl RmcpClient {
+@@ -796,6 +825,7 @@ impl RmcpClient {
          if let Some(restart) = &self.stdio_restart {
              restart.mark_ready();
          }
@@ -712,7 +712,7 @@ index 8df31c8c81..7ef32fa325 100644
  
          if let Some(OAuthRuntime::Legacy(runtime)) = oauth_runtime
              && let Err(error) = runtime.persist_if_needed().await
-@@ -1445,6 +1475,7 @@ impl RmcpClient {
+@@ -1459,6 +1489,7 @@ impl RmcpClient {
              let mut guard = self.state.lock().await;
              std::mem::replace(&mut *guard, ClientState::Closed)
          };
@@ -720,7 +720,7 @@ index 8df31c8c81..7ef32fa325 100644
  
          let process = match &self.stdio_process {
              Some(slot) => Some(slot.lock().await.close()),
-@@ -1710,18 +1741,21 @@ impl RmcpClient {
+@@ -1724,18 +1755,21 @@ impl RmcpClient {
                      .capture(OrderedByteTransport::new(transport)),
                  Arc::clone(&self.tool_list_revision),
              );
@@ -754,7 +754,7 @@ index 8df31c8c81..7ef32fa325 100644
          };
          let mut discovery = None;
          let (transport, oauth_runtime) = match pending_transport {
-@@ -2092,6 +2126,7 @@ impl RmcpClient {
+@@ -2127,6 +2161,7 @@ impl RmcpClient {
                  oauth: oauth_runtime.clone(),
              };
          }

@@ -1,4 +1,4 @@
-From 0d547e36bd0450863ab5d64b1c463ce8cf870165 Mon Sep 17 00:00:00 2001
+From c2bfafa2133bccf960a7b53db049c8c1f66616c6 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:12 +0100
 Subject: [PATCH 4/4] ext/channels: deliver MCP channel notifications to the
@@ -29,10 +29,10 @@ for sub-agents and other non-root threads.
  create mode 100644 codex-rs/ext/channels/tests/lifecycle.rs
 
 diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
-index dd8739e306..238e8037ac 100644
+index 4f15109f35..e1a4967609 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
-@@ -70,6 +70,7 @@ members = [
+@@ -72,6 +72,7 @@ members = [
      "ext/extension-api",
      "ext/multi-env-copy-file",
      "ext/goal",
@@ -40,7 +40,7 @@ index dd8739e306..238e8037ac 100644
      "ext/git-attribution",
      "ext/guardian-reviewer",
      "ext/guardian-v2",
-@@ -275,6 +276,7 @@ codex-memories-read = { path = "memories/read" }
+@@ -281,6 +282,7 @@ codex-memories-read = { path = "memories/read" }
  codex-memories-write = { path = "memories/write" }
  codex-mcp = { path = "codex-mcp" }
  codex-mcp-extension = { path = "ext/mcp" }
@@ -49,10 +49,10 @@ index dd8739e306..238e8037ac 100644
  codex-models-manager = { path = "models-manager" }
  codex-mxc-sandbox = { path = "mxc-sandbox" }
 diff --git a/codex-rs/app-server/Cargo.toml b/codex-rs/app-server/Cargo.toml
-index 5e6ecb808a..0ac7335b51 100644
+index 8baf80d27a..68d5f99990 100644
 --- a/codex-rs/app-server/Cargo.toml
 +++ b/codex-rs/app-server/Cargo.toml
-@@ -82,6 +82,7 @@ codex-websocket-auth = { workspace = true }
+@@ -83,6 +83,7 @@ codex-websocket-auth = { workspace = true }
  codex-memories-write = { workspace = true }
  codex-mcp = { workspace = true }
  codex-mcp-extension = { workspace = true }

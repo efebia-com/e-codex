@@ -1,4 +1,4 @@
-From b774fecd023d6ca4586a539f7f91b6d5d40b8055 Mon Sep 17 00:00:00 2001
+From 7eaac6ee73afce8f63df627f0e2c3558508dbee0 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Thu, 19 Nov 2026 15:28:32 +0100
 Subject: [PATCH] Render MCP channel messages in the TUI
@@ -639,10 +639,10 @@ index 4940b27ecf..8054d95819 100644
  pub(crate) use dynamic::DynamicToolCallCell;
  pub(crate) use exec::*;
 diff --git a/codex-rs/tui/src/history_cell/tests.rs b/codex-rs/tui/src/history_cell/tests.rs
-index eb65626440..5ab22c3fa6 100644
+index dcd0da4681..e35e29a441 100644
 --- a/codex-rs/tui/src/history_cell/tests.rs
 +++ b/codex-rs/tui/src/history_cell/tests.rs
-@@ -100,7 +100,7 @@ fn local_daemon_version_notice_snapshot() {
+@@ -113,7 +113,7 @@ fn local_daemon_version_notice_snapshot() {
      }
  }
  

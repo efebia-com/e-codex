@@ -1,4 +1,4 @@
-From 28a7b0b45e392c1328ed7559bd778fa2843de63a Mon Sep 17 00:00:00 2001
+From f9826dfdfefb22e7ae4ca4e0d9f0ac6ca543507a Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Wed, 18 Nov 2026 12:18:32 +0100
 Subject: [PATCH 2/2] tui: keep the process status file up to date
@@ -47,10 +47,10 @@ index d724daa2b5..80f73e372b 100644
                      if tui.is_owned_screen()
                          && self.transcript_view.history
 diff --git a/codex-rs/tui/src/app/app_server_events.rs b/codex-rs/tui/src/app/app_server_events.rs
-index a23c09a1c0..b84bf5a10b 100644
+index 40000fd4e4..c2e9bee381 100644
 --- a/codex-rs/tui/src/app/app_server_events.rs
 +++ b/codex-rs/tui/src/app/app_server_events.rs
-@@ -265,6 +265,10 @@ impl App {
+@@ -289,6 +289,10 @@ impl App {
          self.observe_sidebar_agent_event(&notification);
          if let ServerNotification::ThreadStatusChanged(status) = &notification {
              let _ = self.dynamic_tool_status_updates.send(status.clone());

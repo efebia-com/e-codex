@@ -1,4 +1,4 @@
-From 27eb7677284caaf5e4ed5d08b06f774da9af7a73 Mon Sep 17 00:00:00 2001
+From 63f4e497236cd4c5d451d6dcb89b629d455c5351 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:47:40 +0100
 Subject: [PATCH 3/3] mcp: fence the input of channel servers
@@ -1064,10 +1064,10 @@ index 944a64abf8..ce487e0d86 100644
              }
          );
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index 7d79dc1d72..25ad356936 100644
+index bf3a9b4dca..dd48565544 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
-@@ -12,6 +12,13 @@ pub use channel::ChannelNotification;
+@@ -9,6 +9,13 @@ pub use channel::ChannelNotification;
  pub use channel::channel_during_turn;
  pub use channel::channel_enabled;
  pub use channel::channel_servers;
@@ -1081,7 +1081,7 @@ index 7d79dc1d72..25ad356936 100644
  pub use client_capabilities::client_mcp_extensions;
  pub use client_tool_catalog::CodexAppsToolSnapshot;
  pub use codex_rmcp_client::McpProtocolMode;
-@@ -137,6 +144,7 @@ mod binding;
+@@ -134,6 +141,7 @@ mod binding;
  pub(crate) mod binding_clients;
  mod catalog;
  mod channel;

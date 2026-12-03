@@ -1,4 +1,4 @@
-From b444815c2e4739c045cde96132337e2d77ece793 Mon Sep 17 00:00:00 2001
+From 9aaf9a9292dec141c12b86419d7b7ff8dd80c135 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Sat, 21 Nov 2026 21:10:14 +0100
 Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
@@ -53,10 +53,10 @@ index f3c9709580..84813bcd6b 100644
                  let resumed_turn_running = !read_only
                      && self
 diff --git a/codex-rs/tui/src/app/startup.rs b/codex-rs/tui/src/app/startup.rs
-index d1fb8e0ac1..13eb0603a1 100644
+index 97a79b4c42..25981f0806 100644
 --- a/codex-rs/tui/src/app/startup.rs
 +++ b/codex-rs/tui/src/app/startup.rs
-@@ -1229,6 +1229,9 @@ See the Codex keymap documentation for supported actions and examples."
+@@ -1230,6 +1230,9 @@ See the Codex keymap documentation for supported actions and examples."
                      return shutdown_on_startup_error(app_server, &mut other_backends, err).await;
                  }
              }
@@ -960,10 +960,10 @@ index 5ddbd79745..4b08c8ccc2 100644
 +    }
 +}
 diff --git a/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs b/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
-index fdc8c4758b..26f41c8e6e 100644
+index dd4545ed08..b18837c713 100644
 --- a/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
-@@ -6301,3 +6301,81 @@ async fn chatwidget_tall() {
+@@ -6320,3 +6320,81 @@ async fn chatwidget_tall() {
          normalize_snapshot_paths(term.backend().vt100().screen().contents())
      );
  }

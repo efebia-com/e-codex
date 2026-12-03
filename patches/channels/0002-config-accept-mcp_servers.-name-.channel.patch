@@ -1,4 +1,4 @@
-From 9eb91d72b3d25976c36d47f89ec89da753985427 Mon Sep 17 00:00:00 2001
+From 368ced80638a88086a0a1ac2ae057143ab6ce1c4 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:11 +0100
 Subject: [PATCH 2/4] config: accept mcp_servers.<name>.channel
@@ -36,10 +36,10 @@ index f228d7bc28..92b1743038 100644
              supports_parallel_tool_calls,
              tool_input_schema_max_bytes,
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 83704a7df6..52ad445537 100644
+index 4635d21a83..d31ea74976 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -4493,6 +4493,11 @@
+@@ -4516,6 +4516,11 @@
          "bearer_token_env_var": {
            "type": "string"
          },
