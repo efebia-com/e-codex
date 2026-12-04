@@ -1,4 +1,4 @@
-From 1188859911a223748144f8b3a9c63959f592065a Mon Sep 17 00:00:00 2001
+From 878e803422a255de4abcabe77a682ca0900abda1 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:51:32 +0100
 Subject: [PATCH] app-server: test channel delivery during active turns

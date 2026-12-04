@@ -1,4 +1,4 @@
-From 51dec8535e74fda34ec13be4e1f0cf8e0ed8f363 Mon Sep 17 00:00:00 2001
+From fc00bd4f2d7c3f2d5fd87b2494549e34894f110a Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:43:23 +0100
 Subject: [PATCH 3/7] mcp: keep channel subscriptions across capability changes
@@ -114,10 +114,10 @@ index 4bb85a0709..944a64abf8 100644
      Ok(())
  }
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index 8049993966..7b125bd36c 100644
+index 8cc5283009..1425f286ff 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
-@@ -6,6 +6,7 @@ pub use channel::CHANNEL_CAPABILITY;
+@@ -8,6 +8,7 @@ pub use channel::CHANNEL_CAPABILITY;
  pub use channel::CHANNEL_NOTIFICATION_METHOD;
  pub use channel::CHANNEL_QUEUE_CAPACITY;
  pub use channel::ChannelNotification;

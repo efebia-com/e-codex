@@ -1,4 +1,4 @@
-From 88b8b2b0ccd1f09cb8868395150c3ab5bcca5ff5 Mon Sep 17 00:00:00 2001
+From f3840539be15c1c0fb0885a20601978aa7cf1b4b Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:34:25 +0100
 Subject: [PATCH 7/7] channels: keep idle-started channel input until it is

@@ -1,4 +1,4 @@
-From 8db572ff2acb7a27efe8d36cabeed86b39caa9e9 Mon Sep 17 00:00:00 2001
+From 2716e3e1a26a9d1c5f833f29527ef1ca706f35d7 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:11 +0100
 Subject: [PATCH 3/4] codex-mcp: forward channel notifications of opted-in
@@ -510,10 +510,10 @@ index b32953a412..b0d4fe21ad 100644
  async fn abandonment_is_ordered_and_exactly_once_when_the_native_waiter_is_dropped() {
      let (manager, _, _) = verification_fixture(AskForApproval::OnRequest, /*reviewer*/ None);
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index f52d5e203a..8640fcd26a 100644
+index 798982b017..8ad2e592d3 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
-@@ -2,6 +2,12 @@ pub use binding::McpBinding;
+@@ -4,6 +4,12 @@ pub use binding::McpBinding;
  pub use binding::McpPermissionSource;
  pub use binding::PreparedMcpCall;
  pub use binding_clients::McpResourceListing;
@@ -526,7 +526,7 @@ index f52d5e203a..8640fcd26a 100644
  pub use client_capabilities::client_mcp_extensions;
  pub use client_tool_catalog::CodexAppsToolSnapshot;
  pub use codex_rmcp_client::McpProtocolMode;
-@@ -125,6 +131,7 @@ pub(crate) mod auth_elicitation;
+@@ -128,6 +134,7 @@ pub(crate) mod auth_elicitation;
  mod binding;
  pub(crate) mod binding_clients;
  mod catalog;
@@ -554,10 +554,10 @@ index 9ce31c3d22..a357c9ac21 100644
      pub fn cache_key(&self) -> McpResourceClientCacheKey {
          McpResourceClientCacheKey(Arc::downgrade(&self.runtime.latest_connections()))
 diff --git a/codex-rs/codex-mcp/src/rmcp_client.rs b/codex-rs/codex-mcp/src/rmcp_client.rs
-index 9e471d15de..523f779028 100644
+index 0a3e3932bb..3ef8c1a6c8 100644
 --- a/codex-rs/codex-mcp/src/rmcp_client.rs
 +++ b/codex-rs/codex-mcp/src/rmcp_client.rs
-@@ -1159,6 +1159,7 @@ async fn start_server_task(
+@@ -1258,6 +1258,7 @@ async fn start_server_task(
          catalog_item_limit,
          server_capabilities,
      } = params;
@@ -565,7 +565,7 @@ index 9e471d15de..523f779028 100644
      let send_elicitation = elicitation_requests.make_sender(
          server_key,
          server_name.clone(),
-@@ -1193,6 +1194,8 @@ async fn start_server_task(
+@@ -1292,6 +1293,8 @@ async fn start_server_task(
              );
      }
  
@@ -574,7 +574,7 @@ index 9e471d15de..523f779028 100644
      let requested_capabilities = params.capabilities.clone();
      let started_at = Instant::now();
      let initialize_result = client
-@@ -1205,6 +1208,9 @@ async fn start_server_task(
+@@ -1304,6 +1307,9 @@ async fn start_server_task(
          &initialize_result,
      );
      let initialize_result = initialize_result.map_err(StartupOutcomeError::from)?;
@@ -585,10 +585,10 @@ index 9e471d15de..523f779028 100644
          && !initialize_result.protocol_version.has_initialize()
          && let Some(context) = tool_catalog_cache_context.take()
 diff --git a/codex-rs/codex-mcp/src/runtime.rs b/codex-rs/codex-mcp/src/runtime.rs
-index 240c6b2ebe..262abc78d7 100644
+index 01936739fb..2798738229 100644
 --- a/codex-rs/codex-mcp/src/runtime.rs
 +++ b/codex-rs/codex-mcp/src/runtime.rs
-@@ -780,6 +780,14 @@ impl McpRuntime {
+@@ -789,6 +789,14 @@ impl McpRuntime {
              .environments_match(selections, ready_environments)
      }
  

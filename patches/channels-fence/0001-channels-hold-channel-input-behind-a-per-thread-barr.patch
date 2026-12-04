@@ -1,4 +1,4 @@
-From da791ed1603e45eb915231ce5e0c54f59f1dd318 Mon Sep 17 00:00:00 2001
+From f24b91018cd1c24493b88c454c9c5d8217d45412 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:49:51 +0100
 Subject: [PATCH 1/3] channels: hold channel input behind a per-thread barrier

@@ -1,10 +1,10 @@
-From 7eaac6ee73afce8f63df627f0e2c3558508dbee0 Mon Sep 17 00:00:00 2001
+From 8513453451a3a861611a69506f0b205b330afd54 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Thu, 19 Nov 2026 15:28:32 +0100
 Subject: [PATCH] Render MCP channel messages in the TUI
 
 ---
- codex-rs/tui/Cargo.toml                       |   3 +-
+ codex-rs/tui/Cargo.toml                       |   2 +
  codex-rs/tui/src/chatwidget.rs                |   6 +-
  codex-rs/tui/src/chatwidget/tool_lifecycle.rs |   9 +-
  codex-rs/tui/src/chatwidget/user_messages.rs  |   4 +
@@ -19,23 +19,23 @@ Subject: [PATCH] Render MCP channel messages in the TUI
  codex-rs/tui/src/transcript_view/copy_mode.rs |   1 +
  codex-rs/tui/src/transcript_view/layout.rs    |   6 +-
  .../tui/src/transcript_view/prompt_header.rs  |   9 ++
- 15 files changed, 412 insertions(+), 12 deletions(-)
+ 15 files changed, 412 insertions(+), 11 deletions(-)
  create mode 100644 codex-rs/tui/src/history_cell/channel.rs
  create mode 100644 codex-rs/tui/src/history_cell/channel_tests.rs
 
 diff --git a/codex-rs/tui/Cargo.toml b/codex-rs/tui/Cargo.toml
-index 06a166112d..f61340bd70 100644
+index d044108716..a394c2d176 100644
 --- a/codex-rs/tui/Cargo.toml
 +++ b/codex-rs/tui/Cargo.toml
-@@ -50,6 +50,7 @@ codex-file-search = { workspace = true }
- codex-git-utils = { workspace = true }
+@@ -53,6 +53,7 @@ codex-git-utils = { workspace = true }
  codex-http-client = { workspace = true }
  codex-login = { workspace = true }
+ codex-statsig = { workspace = true }
 +codex-mcp = { workspace = true }
  codex-mermaid = { workspace = true }
  codex-message-history = { workspace = true }
  codex-model-provider = { workspace = true }
-@@ -94,6 +95,7 @@ itertools = { workspace = true }
+@@ -98,6 +99,7 @@ itertools = { workspace = true }
  lazy_static = { workspace = true }
  pathdiff = { workspace = true }
  pulldown-cmark = { workspace = true, features = ["html"] }
@@ -43,19 +43,11 @@ index 06a166112d..f61340bd70 100644
  rand = { workspace = true }
  ratatui = { workspace = true, features = [
      "scrolling-regions",
-@@ -184,7 +186,6 @@ arboard = { workspace = true }
- 
- [dev-dependencies]
- app_test_support = { workspace = true }
--codex-mcp = { workspace = true }
- codex-protocol-test-support = { workspace = true }
- codex-skills = { workspace = true }
- core_test_support = { workspace = true }
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index e8c7cabd7a..8f822034c2 100644
+index 69326ec3fa..d4272f5b0b 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -1385,7 +1385,8 @@ impl ChatWidget {
+@@ -1392,7 +1392,8 @@ impl ChatWidget {
              self.on_committed_user_message(&projected, client_id, from_replay, turn_id);
              return;
          }
@@ -65,7 +57,7 @@ index e8c7cabd7a..8f822034c2 100644
          if from_replay {
              if self.review.is_review_mode {
                  return;
-@@ -1466,7 +1467,8 @@ impl ChatWidget {
+@@ -1480,7 +1481,8 @@ impl ChatWidget {
                      display.local_images,
                      display.remote_image_urls,
                  )
@@ -106,7 +98,7 @@ index 443b3a50cb..b78749aafe 100644
                  self.transcript.active_cell = Some(Box::new(cell));
              }
 diff --git a/codex-rs/tui/src/chatwidget/user_messages.rs b/codex-rs/tui/src/chatwidget/user_messages.rs
-index 9963b63b0c..4f0b1ad1d3 100644
+index b3d36a2b04..4b54b0cf8c 100644
 --- a/codex-rs/tui/src/chatwidget/user_messages.rs
 +++ b/codex-rs/tui/src/chatwidget/user_messages.rs
 @@ -14,6 +14,7 @@ use std::path::PathBuf;
@@ -117,7 +109,7 @@ index 9963b63b0c..4f0b1ad1d3 100644
  use codex_app_server_protocol::ImageReference;
  use codex_app_server_protocol::TextElement as AppServerTextElement;
  use codex_app_server_protocol::UserInput;
-@@ -593,6 +594,7 @@ pub(super) fn merge_user_messages_with_history_record(
+@@ -595,6 +596,7 @@ pub(super) fn merge_user_messages_with_history_record(
  #[derive(Clone, Debug, PartialEq)]
  pub(crate) struct UserMessageDisplay {
      pub(crate) message: String,
@@ -125,7 +117,7 @@ index 9963b63b0c..4f0b1ad1d3 100644
      // Keep distinct replies distinct when their visible question and answer text match.
      pub(super) replies: Vec<crate::async_question_reply::AsyncQuestionReply>,
      pub(crate) remote_image_urls: Vec<String>,
-@@ -731,6 +733,7 @@ impl ChatWidget {
+@@ -733,6 +735,7 @@ impl ChatWidget {
          if let Some(replies) = replies.or_else(|| crate::async_question_reply::parse(message)) {
              return UserMessageDisplay {
                  message: crate::async_question_reply::display_replies(&replies),
@@ -133,7 +125,7 @@ index 9963b63b0c..4f0b1ad1d3 100644
                  replies,
                  text_elements: Vec::new(),
                  local_images,
-@@ -759,6 +762,7 @@ impl ChatWidget {
+@@ -761,6 +764,7 @@ impl ChatWidget {
  
          UserMessageDisplay {
              message: message.to_string(),
@@ -383,7 +375,7 @@ index 0000000000..14121463fe
 +    }
 +}
 diff --git a/codex-rs/tui/src/history_cell/mcp.rs b/codex-rs/tui/src/history_cell/mcp.rs
-index 4939d18a0d..5221c98b8f 100644
+index 3180c5c498..defd102a25 100644
 --- a/codex-rs/tui/src/history_cell/mcp.rs
 +++ b/codex-rs/tui/src/history_cell/mcp.rs
 @@ -4,6 +4,7 @@
@@ -576,7 +568,7 @@ index fb3f3d79bb..7f34cae76b 100644
  fn mcp_inventory_connection_states() {
      use McpServerConnectionStatus as Status;
 diff --git a/codex-rs/tui/src/history_cell/messages.rs b/codex-rs/tui/src/history_cell/messages.rs
-index 7287cd321e..d59904c831 100644
+index 8710029837..410b67758e 100644
 --- a/codex-rs/tui/src/history_cell/messages.rs
 +++ b/codex-rs/tui/src/history_cell/messages.rs
 @@ -27,6 +27,7 @@ pub(crate) enum UserMessagePresentation {
@@ -619,10 +611,10 @@ index 7287cd321e..d59904c831 100644
          // Speech transcripts can begin with whitespace; the marker already supplies its separator.
          let message = if self.is_spoken() {
 diff --git a/codex-rs/tui/src/history_cell/mod.rs b/codex-rs/tui/src/history_cell/mod.rs
-index 4940b27ecf..8054d95819 100644
+index 2d88841a02..b2bab57687 100644
 --- a/codex-rs/tui/src/history_cell/mod.rs
 +++ b/codex-rs/tui/src/history_cell/mod.rs
-@@ -107,6 +107,7 @@ mod approvals;
+@@ -101,6 +101,7 @@ mod approvals;
  mod async_questions;
  mod async_replies;
  mod base;
@@ -630,7 +622,7 @@ index 4940b27ecf..8054d95819 100644
  mod delegated_message;
  mod dynamic;
  mod exec;
-@@ -129,6 +130,7 @@ pub(crate) use activity_details::ActivityDetails;
+@@ -123,6 +124,7 @@ pub(crate) use activity_details::ActivityDetails;
  pub(crate) use activity_preview::ActivityDisclosure;
  pub(crate) use approvals::*;
  pub(crate) use base::*;
@@ -639,10 +631,10 @@ index 4940b27ecf..8054d95819 100644
  pub(crate) use dynamic::DynamicToolCallCell;
  pub(crate) use exec::*;
 diff --git a/codex-rs/tui/src/history_cell/tests.rs b/codex-rs/tui/src/history_cell/tests.rs
-index dcd0da4681..e35e29a441 100644
+index 335307a2fd..926473383f 100644
 --- a/codex-rs/tui/src/history_cell/tests.rs
 +++ b/codex-rs/tui/src/history_cell/tests.rs
-@@ -113,7 +113,7 @@ fn local_daemon_version_notice_snapshot() {
+@@ -111,7 +111,7 @@ fn local_daemon_version_notice_snapshot() {
      }
  }
  
@@ -686,10 +678,10 @@ index 761317c8e2..af1537e8d1 100644
          ThreadItemPayload::AgentMessage {
              text,
 diff --git a/codex-rs/tui/src/transcript_view/copy_mode.rs b/codex-rs/tui/src/transcript_view/copy_mode.rs
-index 0dc5c4d7a5..ca7247d707 100644
+index 0f6a4c0f94..a1b1e04450 100644
 --- a/codex-rs/tui/src/transcript_view/copy_mode.rs
 +++ b/codex-rs/tui/src/transcript_view/copy_mode.rs
-@@ -129,6 +129,7 @@ impl TranscriptView {
+@@ -130,6 +130,7 @@ impl TranscriptView {
                  layout.copy_block_ranges()
              };
              let user_source = user
@@ -698,10 +690,10 @@ index 0dc5c4d7a5..ca7247d707 100644
                  .filter(|source| !source.is_empty())
                  .map(|source| crate::history_cell::sanitize_user_text(source.into()));
 diff --git a/codex-rs/tui/src/transcript_view/layout.rs b/codex-rs/tui/src/transcript_view/layout.rs
-index 4966c4cda1..225e80fdde 100644
+index 51ef0b2096..ab97fa4d4f 100644
 --- a/codex-rs/tui/src/transcript_view/layout.rs
 +++ b/codex-rs/tui/src/transcript_view/layout.rs
-@@ -107,7 +107,11 @@ fn cell_content_layout(
+@@ -114,7 +114,11 @@ fn cell_content_layout(
  }
  
  fn is_rich_user_prompt(cell: &dyn HistoryCell, mode: HistoryRenderMode) -> bool {

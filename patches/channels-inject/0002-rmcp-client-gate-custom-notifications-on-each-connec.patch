@@ -1,4 +1,4 @@
-From 1aaf8ab35abb0ef1eb1d274ff5b1581629df611d Mon Sep 17 00:00:00 2001
+From 082ea8675fe17e7e4d3ba36358e6af2ec35d90e4 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:43:23 +0100
 Subject: [PATCH 2/7] rmcp-client: gate custom notifications on each connection
@@ -352,10 +352,10 @@ index d84e1a132e..e0ea03696f 100644
          .initialize(
              InitializeRequestParams::new(
 diff --git a/codex-rs/rmcp-client/src/rmcp_client.rs b/codex-rs/rmcp-client/src/rmcp_client.rs
-index 3c7ca8f67d..444eaebde2 100644
+index 6a59c7d2b4..de30289e36 100644
 --- a/codex-rs/rmcp-client/src/rmcp_client.rs
 +++ b/codex-rs/rmcp-client/src/rmcp_client.rs
-@@ -511,13 +511,16 @@ impl RmcpClient {
+@@ -563,13 +563,16 @@ impl RmcpClient {
      /// Delivers server notifications with `method`, which this client otherwise ignores, to the
      /// returned receiver in the order the server sent them. Subscribe before `initialize` to
      /// receive notifications sent right after it. When the receiver falls `capacity` behind, new

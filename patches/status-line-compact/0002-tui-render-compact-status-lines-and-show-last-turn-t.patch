@@ -1,4 +1,4 @@
-From 9aaf9a9292dec141c12b86419d7b7ff8dd80c135 Mon Sep 17 00:00:00 2001
+From 5d964fa86bd2900ecb4df7c52449e705f4dc9833 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Sat, 21 Nov 2026 21:10:14 +0100
 Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
@@ -27,10 +27,10 @@ Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
  create mode 100644 codex-rs/tui/src/bottom_pane/status_line_compact.rs
 
 diff --git a/codex-rs/tui/src/app/session_lifecycle.rs b/codex-rs/tui/src/app/session_lifecycle.rs
-index f3c9709580..84813bcd6b 100644
+index 9d09827b3c..639e5af80c 100644
 --- a/codex-rs/tui/src/app/session_lifecycle.rs
 +++ b/codex-rs/tui/src/app/session_lifecycle.rs
-@@ -1057,6 +1057,11 @@ impl App {
+@@ -1088,6 +1088,11 @@ impl App {
              AppEvent::ResetTranscriptForThreadSwitch
          });
          self.replay_thread_snapshot(snapshot, resume_restored_queue);
@@ -42,21 +42,21 @@ index f3c9709580..84813bcd6b 100644
          self.app_event_tx
              .send(AppEvent::RestoreBackgroundTerminals(thread_id));
          if let Some(thread_id) = self.chat_widget.thread_id()
-@@ -2122,6 +2127,9 @@ impl App {
-             Ok(()) => {
-                 self.ensure_thread_channel(resumed_thread_id)
-                     .history_may_be_incomplete = false;
+@@ -2238,6 +2243,9 @@ impl App {
+                 if origin == ResumeOrigin::CloudRecovery {
+                     self.chat_widget.thread_stream_disconnected = true;
+                 }
 +                self.chat_widget.restore_older_status_line_completion(
 +                    app_server.older_status_line_completion(resumed_thread_id),
 +                );
                  self.remember_attached_host_project(app_server);
-                 let resumed_turn_running = !read_only
-                     && self
+                 if !read_only && self.scrollback_side_chats_enabled() {
+                     self.refresh_saved_chats(app_server, resumed_thread_id);
 diff --git a/codex-rs/tui/src/app/startup.rs b/codex-rs/tui/src/app/startup.rs
-index 97a79b4c42..25981f0806 100644
+index 7cd825e6ba..cbd8851434 100644
 --- a/codex-rs/tui/src/app/startup.rs
 +++ b/codex-rs/tui/src/app/startup.rs
-@@ -1230,6 +1230,9 @@ See the Codex keymap documentation for supported actions and examples."
+@@ -1325,6 +1325,9 @@ See the Codex keymap documentation for supported actions and examples."
                      return shutdown_on_startup_error(app_server, &mut other_backends, err).await;
                  }
              }
@@ -64,10 +64,10 @@ index 97a79b4c42..25981f0806 100644
 +                app_server.older_status_line_completion(thread_id),
 +            );
              app.remember_attached_host_project(&app_server);
-             if let Some(error) = provider_error {
-                 app.chat_widget
+             if !read_only_thread && app.scrollback_side_chats_enabled() && resuming_thread {
+                 app.refresh_saved_chats(&app_server, thread_id);
 diff --git a/codex-rs/tui/src/app/tests/history_hydration_tests.rs b/codex-rs/tui/src/app/tests/history_hydration_tests.rs
-index 1920e21d2e..fce9349a91 100644
+index 368f255810..402eff1a45 100644
 --- a/codex-rs/tui/src/app/tests/history_hydration_tests.rs
 +++ b/codex-rs/tui/src/app/tests/history_hydration_tests.rs
 @@ -29,6 +29,13 @@ use pretty_assertions::assert_ne;
@@ -154,13 +154,13 @@ index 1920e21d2e..fce9349a91 100644
  async fn history_hydration_metadata_tracks_missing_turns_and_stale_completions_keep_new_request()
  -> Result<()> {
 diff --git a/codex-rs/tui/src/app_server_session/history.rs b/codex-rs/tui/src/app_server_session/history.rs
-index c66718a61c..de296cda44 100644
+index 89d8307eb3..4abc4ec4e8 100644
 --- a/codex-rs/tui/src/app_server_session/history.rs
 +++ b/codex-rs/tui/src/app_server_session/history.rs
-@@ -163,9 +163,16 @@ pub(crate) struct ThreadHistoryPagination {
-     seen_turn_cursors: HashSet<String>,
+@@ -177,9 +177,16 @@ pub(crate) struct ThreadHistoryPagination {
      seen_item_cursors: HashSet<String>,
      loading_older: bool,
+     incomplete: bool,
 +    older_status_line_completion: Option<i64>,
  }
  
@@ -174,9 +174,9 @@ index c66718a61c..de296cda44 100644
      pub(crate) async fn revert_thread(
          &mut self,
          thread_id: ThreadId,
-@@ -484,6 +491,37 @@ impl AppServerSession {
-                 prepend_older_turns(&mut thread.turns, page.data);
-             }
+@@ -621,6 +628,37 @@ impl AppServerSession {
+             // Keep incomplete history ineligible even where an older item cursor would suffice.
+             state.next_item_cursor = None;
          }
 +        if config.is_some()
 +            && local_settings
@@ -212,7 +212,7 @@ index c66718a61c..de296cda44 100644
          mark_loaded_interruptions(&mut thread.turns, state.next_item_cursor.as_deref());
          if config.is_some() {
              self.history_pagination.insert(thread_id, state);
-@@ -492,6 +530,11 @@ impl AppServerSession {
+@@ -629,6 +667,11 @@ impl AppServerSession {
      }
  }
  
@@ -225,10 +225,10 @@ index c66718a61c..de296cda44 100644
      thread_id: ThreadId,
      thread: &Thread,
 diff --git a/codex-rs/tui/src/bottom_pane/mod.rs b/codex-rs/tui/src/bottom_pane/mod.rs
-index b65afed030..1bc1b67943 100644
+index 6da8e83df1..cfbaf9cf1d 100644
 --- a/codex-rs/tui/src/bottom_pane/mod.rs
 +++ b/codex-rs/tui/src/bottom_pane/mod.rs
-@@ -97,6 +97,7 @@ mod question_tests;
+@@ -98,6 +98,7 @@ mod question_tests;
  mod questions;
  mod request_user_input;
  mod status_line;
@@ -236,7 +236,7 @@ index b65afed030..1bc1b67943 100644
  mod status_line_setup;
  mod status_line_style;
  mod status_surface_preview;
-@@ -126,6 +127,8 @@ pub(crate) use async_questions::QuestionSubmission;
+@@ -127,6 +128,8 @@ pub(crate) use async_questions::QuestionSubmission;
  pub(crate) use mcp_server_elicitation::McpServerElicitationFormRequest;
  pub(crate) use mcp_server_elicitation::McpServerElicitationOverlay;
  pub(crate) use request_user_input::RequestUserInputOverlay;
@@ -472,7 +472,7 @@ index 0000000000..b1f0541961
 +    }
 +}
 diff --git a/codex-rs/tui/src/bottom_pane/status_line_setup.rs b/codex-rs/tui/src/bottom_pane/status_line_setup.rs
-index 62f6ee83b8..6cd0cd31f6 100644
+index 0540c59723..92d204042c 100644
 --- a/codex-rs/tui/src/bottom_pane/status_line_setup.rs
 +++ b/codex-rs/tui/src/bottom_pane/status_line_setup.rs
 @@ -55,7 +55,7 @@ const STATUS_LINE_USE_THEME_COLORS_ITEM_ID: &str = "status-line-use-theme-colors
@@ -617,10 +617,10 @@ index c88d45d2b0..a6d096a833 100644
  }
  
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 8f822034c2..a93e98895a 100644
+index d4272f5b0b..1f3e560348 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -806,6 +806,7 @@ pub(crate) struct ChatWidget {
+@@ -815,6 +815,7 @@ pub(crate) struct ChatWidget {
      // True once we've attempted a Git summary lookup for the current CWD.
      status_line_git_summary_lookup_complete: bool,
      // Last fields read from the status line file, for `file:<key>` items.
@@ -629,10 +629,10 @@ index 8f822034c2..a93e98895a 100644
      // Cached workspace notification headline for the status line.
      status_line_workspace_headline: Option<String>,
 diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
-index 96023045f9..64dccfad60 100644
+index 97a7066a7c..40a05d1362 100644
 --- a/codex-rs/tui/src/chatwidget/constructor.rs
 +++ b/codex-rs/tui/src/chatwidget/constructor.rs
-@@ -311,6 +311,7 @@ impl ChatWidget {
+@@ -316,6 +316,7 @@ impl ChatWidget {
              status_line_git_summary_cwd: None,
              status_line_git_summary_pending: false,
              status_line_git_summary_lookup_complete: false,
@@ -641,13 +641,13 @@ index 96023045f9..64dccfad60 100644
              status_line_workspace_headline: None,
              status_line_workspace_headline_pending_request_id: None,
 diff --git a/codex-rs/tui/src/chatwidget/protocol.rs b/codex-rs/tui/src/chatwidget/protocol.rs
-index 937c51d31c..5a78397f92 100644
+index 91eccfe395..3294f65307 100644
 --- a/codex-rs/tui/src/chatwidget/protocol.rs
 +++ b/codex-rs/tui/src/chatwidget/protocol.rs
-@@ -138,6 +138,15 @@ impl ChatWidget {
-                 }
+@@ -158,6 +158,15 @@ impl ChatWidget {
              }
              ServerNotification::TurnCompleted(notification) => {
+                 self.awaiting_cloud_turn &= replay_kind.is_some();
 +                if notification.turn.status != TurnStatus::InProgress
 +                    && let Some(completed_at) = notification.turn.completed_at.or_else(|| {
 +                        replay_kind
@@ -661,10 +661,10 @@ index 937c51d31c..5a78397f92 100644
                  self.handle_turn_completed_notification(notification, replay_kind);
              }
 diff --git a/codex-rs/tui/src/chatwidget/replay.rs b/codex-rs/tui/src/chatwidget/replay.rs
-index 5cb2cae863..924e30fe14 100644
+index 6a0a4da494..fc96367b16 100644
 --- a/codex-rs/tui/src/chatwidget/replay.rs
 +++ b/codex-rs/tui/src/chatwidget/replay.rs
-@@ -158,6 +158,13 @@ impl ChatWidget {
+@@ -202,6 +202,13 @@ impl ChatWidget {
          if matches!(replay_kind, ReplayKind::ThreadSnapshot) && !turns.is_empty() {
              self.warning_display_state.startup_complete = true;
          }
@@ -678,7 +678,7 @@ index 5cb2cae863..924e30fe14 100644
          let latest_turn_id = turns.last().map(|turn| turn.id.clone());
          let hidden_nested_review_turns = std::iter::once(/*value*/ false)
              .chain(turns.windows(/*size*/ 2).map(|turns| {
-@@ -296,6 +303,14 @@ impl ChatWidget {
+@@ -356,6 +363,14 @@ impl ChatWidget {
                  );
              }
          }
@@ -694,7 +694,7 @@ index 5cb2cae863..924e30fe14 100644
  
      pub(crate) fn replay_thread_item(
 diff --git a/codex-rs/tui/src/chatwidget/session_flow.rs b/codex-rs/tui/src/chatwidget/session_flow.rs
-index 5bd2a515f5..dc77f4ee00 100644
+index d1303d83cd..d0ca385229 100644
 --- a/codex-rs/tui/src/chatwidget/session_flow.rs
 +++ b/codex-rs/tui/src/chatwidget/session_flow.rs
 @@ -99,6 +99,9 @@ impl ChatWidget {
@@ -708,10 +708,10 @@ index 5bd2a515f5..dc77f4ee00 100644
          self.read_only_history = session.read_only_history;
          self.thread_settings_confirmed = session.thread_settings_confirmed;
 diff --git a/codex-rs/tui/src/chatwidget/status_controls.rs b/codex-rs/tui/src/chatwidget/status_controls.rs
-index d93242b4a1..f1d3df5211 100644
+index 5713def9e4..3fded617ec 100644
 --- a/codex-rs/tui/src/chatwidget/status_controls.rs
 +++ b/codex-rs/tui/src/chatwidget/status_controls.rs
-@@ -353,7 +353,7 @@ impl ChatWidget {
+@@ -338,7 +338,7 @@ impl ChatWidget {
              Some(configured_status_line_items.as_slice()),
              self.local_settings.tui.status_line_use_colors,
              providers,
@@ -720,7 +720,7 @@ index d93242b4a1..f1d3df5211 100644
              self.app_event_tx.clone(),
              self.bottom_pane.list_keymap(),
          );
-@@ -373,6 +373,34 @@ impl ChatWidget {
+@@ -358,6 +358,34 @@ impl ChatWidget {
          self.bottom_pane.show_view(Box::new(view));
      }
  
@@ -755,7 +755,7 @@ index d93242b4a1..f1d3df5211 100644
      pub(super) fn status_surface_preview_data(&mut self) -> StatusSurfacePreviewData {
          let mut preview_data = StatusSurfacePreviewData::from_iter(
              StatusSurfacePreviewItem::iter().filter_map(|item| {
-@@ -428,11 +456,16 @@ impl ChatWidget {
+@@ -413,11 +441,16 @@ impl ChatWidget {
      }
  
      pub(super) fn status_line_context_remaining_percent(&self) -> Option<i64> {
@@ -773,7 +773,7 @@ index d93242b4a1..f1d3df5211 100644
          };
          let default_usage = TokenUsage::default();
          let usage = self
-@@ -440,11 +473,7 @@ impl ChatWidget {
+@@ -425,11 +458,7 @@ impl ChatWidget {
              .as_ref()
              .map(|info| &info.last_token_usage)
              .unwrap_or(&default_usage);
@@ -787,7 +787,7 @@ index d93242b4a1..f1d3df5211 100644
  
      pub(super) fn status_line_context_used_percent(&self) -> Option<i64> {
 diff --git a/codex-rs/tui/src/chatwidget/status_surface_commands.rs b/codex-rs/tui/src/chatwidget/status_surface_commands.rs
-index b493670b1d..a1f38a134e 100644
+index 05368aa2f4..db677268cc 100644
 --- a/codex-rs/tui/src/chatwidget/status_surface_commands.rs
 +++ b/codex-rs/tui/src/chatwidget/status_surface_commands.rs
 @@ -37,7 +37,7 @@ impl ChatWidget {
@@ -800,7 +800,7 @@ index b493670b1d..a1f38a134e 100644
              Ok(command) => {
                  if let Some(items) = command.items {
 diff --git a/codex-rs/tui/src/chatwidget/status_surfaces.rs b/codex-rs/tui/src/chatwidget/status_surfaces.rs
-index 5ddbd79745..4b08c8ccc2 100644
+index 5f3f16776a..4a6d6df042 100644
 --- a/codex-rs/tui/src/chatwidget/status_surfaces.rs
 +++ b/codex-rs/tui/src/chatwidget/status_surfaces.rs
 @@ -4,6 +4,8 @@
@@ -812,19 +812,18 @@ index 5ddbd79745..4b08c8ccc2 100644
  use crate::bottom_pane::status_line_from_segments;
  use crate::branch_summary;
  use crate::chatwidget::limit_label_for_window;
-@@ -16,9 +18,11 @@ use crate::status::format_tokens_compact;
+@@ -16,8 +18,10 @@ use crate::status::format_tokens_compact;
  use crate::status_line_file::StatusLineEntry;
  use crate::terminal_program_status::ProgramStatus;
  use crate::thread_label::ThreadLabelStyle;
 +use chrono::TimeZone;
- use codex_app_server_protocol::AskForApproval;
  use codex_config::ConfigLayerSource;
  use codex_config::os_host_name;
 +use codex_config::types::StatusLineStyle;
- use codex_protocol::config_types::ApprovalsReviewer;
  use codex_protocol::config_types::ServiceTier;
  use codex_protocol::models::PermissionProfile;
-@@ -197,19 +201,27 @@ impl ChatWidget {
+ use codex_utils_sandbox_summary::summarize_permission_profile;
+@@ -195,19 +199,27 @@ impl ChatWidget {
              return;
          }
  
@@ -859,7 +858,7 @@ index 5ddbd79745..4b08c8ccc2 100644
          self.set_status_line(line.map(Into::into));
      }
  
-@@ -743,6 +755,45 @@ impl ChatWidget {
+@@ -740,6 +752,45 @@ impl ChatWidget {
          true
      }
  
@@ -905,7 +904,7 @@ index 5ddbd79745..4b08c8ccc2 100644
      /// Resolves a display string for one configured status-line item.
      ///
      /// Returning `None` means "omit this item for now", not "configuration error". Callers rely on
-@@ -750,6 +801,12 @@ impl ChatWidget {
+@@ -747,6 +798,12 @@ impl ChatWidget {
      /// git metadata.
      pub(super) fn status_line_value_for_item(&mut self, item: StatusLineItem) -> Option<String> {
          match item {
@@ -918,7 +917,7 @@ index 5ddbd79745..4b08c8ccc2 100644
              StatusLineItem::ModelName => Some(self.status_model_display_name().to_string()),
              StatusLineItem::ModelWithReasoning => {
                  let service_tier = self.processing_tier_display_name().map(str::to_lowercase);
-@@ -875,6 +932,7 @@ impl ChatWidget {
+@@ -882,6 +939,7 @@ impl ChatWidget {
          item: StatusSurfacePreviewItem,
      ) -> Option<String> {
          let status_line_item = match item {
@@ -926,7 +925,7 @@ index 5ddbd79745..4b08c8ccc2 100644
              StatusSurfacePreviewItem::AppName => return Some("codex".to_string()),
              StatusSurfacePreviewItem::ProjectName => return self.terminal_title_project_name(),
              StatusSurfacePreviewItem::ProjectRoot => StatusLineItem::ProjectRoot,
-@@ -1167,6 +1225,13 @@ impl ChatWidget {
+@@ -1174,6 +1232,13 @@ impl ChatWidget {
      }
  }
  
@@ -940,7 +939,7 @@ index 5ddbd79745..4b08c8ccc2 100644
  fn five_hour_status_window(
      snapshot: &RateLimitSnapshotDisplay,
  ) -> Option<(&RateLimitWindowDisplay, bool)> {
-@@ -1325,3 +1390,18 @@ where
+@@ -1314,3 +1379,18 @@ where
      }
      (items, invalid)
  }
@@ -960,10 +959,10 @@ index 5ddbd79745..4b08c8ccc2 100644
 +    }
 +}
 diff --git a/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs b/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
-index dd4545ed08..b18837c713 100644
+index 96579bb0a9..2b00ad48ba 100644
 --- a/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
-@@ -6320,3 +6320,81 @@ async fn chatwidget_tall() {
+@@ -6490,3 +6490,81 @@ async fn chatwidget_tall() {
          normalize_snapshot_paths(term.backend().vt100().screen().contents())
      );
  }
