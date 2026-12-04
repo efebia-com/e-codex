@@ -1,4 +1,4 @@
-From c2bfafa2133bccf960a7b53db049c8c1f66616c6 Mon Sep 17 00:00:00 2001
+From d923ac2f7add88b66da670734d09af5a48006ccd Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:12 +0100
 Subject: [PATCH 4/4] ext/channels: deliver MCP channel notifications to the
@@ -29,10 +29,10 @@ for sub-agents and other non-root threads.
  create mode 100644 codex-rs/ext/channels/tests/lifecycle.rs
 
 diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
-index 4f15109f35..e1a4967609 100644
+index 5bc1ecd157..eedc3eb1c6 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
-@@ -72,6 +72,7 @@ members = [
+@@ -71,6 +71,7 @@ members = [
      "ext/extension-api",
      "ext/multi-env-copy-file",
      "ext/goal",
@@ -40,7 +40,7 @@ index 4f15109f35..e1a4967609 100644
      "ext/git-attribution",
      "ext/guardian-reviewer",
      "ext/guardian-v2",
-@@ -281,6 +282,7 @@ codex-memories-read = { path = "memories/read" }
+@@ -285,6 +286,7 @@ codex-memories-read = { path = "memories/read" }
  codex-memories-write = { path = "memories/write" }
  codex-mcp = { path = "codex-mcp" }
  codex-mcp-extension = { path = "ext/mcp" }
@@ -49,7 +49,7 @@ index 4f15109f35..e1a4967609 100644
  codex-models-manager = { path = "models-manager" }
  codex-mxc-sandbox = { path = "mxc-sandbox" }
 diff --git a/codex-rs/app-server/Cargo.toml b/codex-rs/app-server/Cargo.toml
-index 8baf80d27a..68d5f99990 100644
+index cfc26f2dee..da7236e555 100644
 --- a/codex-rs/app-server/Cargo.toml
 +++ b/codex-rs/app-server/Cargo.toml
 @@ -83,6 +83,7 @@ codex-websocket-auth = { workspace = true }
@@ -61,10 +61,10 @@ index 8baf80d27a..68d5f99990 100644
  codex-model-provider-info = { workspace = true }
  codex-models-manager = { workspace = true }
 diff --git a/codex-rs/app-server/src/extensions.rs b/codex-rs/app-server/src/extensions.rs
-index 1dcad2566d..80dd9d69fa 100644
+index c274920dfc..5f355f4623 100644
 --- a/codex-rs/app-server/src/extensions.rs
 +++ b/codex-rs/app-server/src/extensions.rs
-@@ -84,6 +84,7 @@ pub(crate) fn thread_extensions(
+@@ -87,6 +87,7 @@ pub(crate) fn thread_extensions(
      }
      codex_history_notes_extension::install(&mut builder, auth_manager.clone());
      crate::install_agent_message_board(&mut builder, thread_manager.clone());

@@ -1,4 +1,4 @@
-From afecbdcf55e5167144dd1cd0e3c29c0de5f2a3d9 Mon Sep 17 00:00:00 2001
+From 42d2abea2f897b8546205e7f7e81ca554b7416dc Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:54:13 +0100
 Subject: [PATCH 2/2] core: test MCP session ids across resume and sub-agents
@@ -350,10 +350,10 @@ index 0000000000..1ebfed8dc2
 +    Ok(())
 +}
 diff --git a/codex-rs/core/tests/suite/mod.rs b/codex-rs/core/tests/suite/mod.rs
-index 8403ded4a5..612730a4f1 100644
+index 51202f7cd4..0ed5739746 100644
 --- a/codex-rs/core/tests/suite/mod.rs
 +++ b/codex-rs/core/tests/suite/mod.rs
-@@ -149,6 +149,7 @@ mod mcp_executor_context;
+@@ -150,6 +150,7 @@ mod mcp_executor_context;
  mod mcp_extension_protocol;
  mod mcp_optional_startup_grace;
  mod mcp_refresh_cleanup;

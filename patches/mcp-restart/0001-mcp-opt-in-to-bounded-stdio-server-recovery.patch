@@ -1,4 +1,4 @@
-From 7cccf34706ad427329ad60f5dd0c221d16d48572 Mon Sep 17 00:00:00 2001
+From 2bdec76bdc55b1261796978a842e33d6a04b475d Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:55:16 +0100
 Subject: [PATCH 1/3] mcp: opt in to bounded stdio server recovery
@@ -19,10 +19,10 @@ Subject: [PATCH 1/3] mcp: opt in to bounded stdio server recovery
  codex-rs/core/config.schema.json              |   5 +
  codex-rs/rmcp-client/src/lib.rs               |   2 +
  .../rmcp-client/src/local_stdio_transport.rs  |   5 +
- codex-rs/rmcp-client/src/rmcp_client.rs       |  81 ++-
- codex-rs/rmcp-client/src/stdio_restart.rs     | 479 ++++++++++++++++++
+ codex-rs/rmcp-client/src/rmcp_client.rs       |  83 ++-
+ codex-rs/rmcp-client/src/stdio_restart.rs     | 481 ++++++++++++++++++
  .../rmcp-client/src/stdio_server_launcher.rs  | 160 +++++-
- 18 files changed, 849 insertions(+), 38 deletions(-)
+ 18 files changed, 852 insertions(+), 39 deletions(-)
  create mode 100644 codex-rs/codex-mcp/src/restart.rs
  create mode 100644 codex-rs/rmcp-client/src/stdio_restart.rs
 
@@ -39,10 +39,10 @@ index 16442c1a38..a3f9b2e98c 100644
          server_info: McpServerInfo {
              name: label.to_string(),
 diff --git a/codex-rs/codex-mcp/src/connection_manager.rs b/codex-rs/codex-mcp/src/connection_manager.rs
-index 338b1660d5..ae83c67b47 100644
+index ec463fe4f0..66937bb597 100644
 --- a/codex-rs/codex-mcp/src/connection_manager.rs
 +++ b/codex-rs/codex-mcp/src/connection_manager.rs
-@@ -559,6 +559,13 @@ impl McpConnectionSet {
+@@ -568,6 +568,13 @@ impl McpConnectionSet {
              };
              let metadata = McpServerMetadata::new(server_key.clone(), &server);
              let configured_config = server.config().clone();
@@ -56,7 +56,7 @@ index 338b1660d5..ae83c67b47 100644
              let protocol_mode = if matches!(
                  &configured_config.transport,
                  McpServerTransportConfig::StreamableHttp { .. }
-@@ -726,7 +733,8 @@ impl McpConnectionSet {
+@@ -737,7 +744,8 @@ impl McpConnectionSet {
                  previous
                      .and_then(|previous| previous.servers.get(&server_key))
                      .and_then(|view| view.connection.identity.as_ref()),
@@ -66,7 +66,7 @@ index 338b1660d5..ae83c67b47 100644
              let expected_protocol_mode = match &configured_config.transport {
                  McpServerTransportConfig::StreamableHttp { .. } => Some(protocol_mode),
                  McpServerTransportConfig::Stdio { .. } => server.stdio_protocol_mode(protocol_mode),
-@@ -780,7 +788,8 @@ impl McpConnectionSet {
+@@ -792,7 +800,8 @@ impl McpConnectionSet {
              let protocol_mode = expected_protocol_mode.unwrap_or(protocol_mode);
              let connection_pool = runtime_context.connection_pool.as_ref().filter(|_| {
                  // Sharing a signed-in helper requires tracking account changes.
@@ -77,10 +77,10 @@ index 338b1660d5..ae83c67b47 100644
                      && (auth.is_none() || auth_manager.is_some())
              });
 diff --git a/codex-rs/codex-mcp/src/connection_manager_tests.rs b/codex-rs/codex-mcp/src/connection_manager_tests.rs
-index bc67f8a7a7..c555d84319 100644
+index 9c86fb2537..cd79735b65 100644
 --- a/codex-rs/codex-mcp/src/connection_manager_tests.rs
 +++ b/codex-rs/codex-mcp/src/connection_manager_tests.rs
-@@ -531,6 +531,7 @@ async fn create_test_managed_client(tools: Vec<ToolInfo>) -> ManagedClient {
+@@ -533,6 +533,7 @@ async fn create_test_managed_client(tools: Vec<ToolInfo>) -> ManagedClient {
          connection_sharing: Default::default(),
          shared_elicitation: None,
          _auth_change_notifications: None,
@@ -88,7 +88,7 @@ index bc67f8a7a7..c555d84319 100644
          client: Arc::new(
              RmcpClient::new_in_process_client(Arc::new(TestInProcessTransportFactory))
                  .await
-@@ -971,6 +972,7 @@ pub(crate) async fn create_test_manager_with_ready_apps_client(
+@@ -975,6 +976,7 @@ pub(crate) async fn create_test_manager_with_ready_apps_client(
          connection_sharing: Default::default(),
          shared_elicitation: None,
          _auth_change_notifications: None,
@@ -96,7 +96,7 @@ index bc67f8a7a7..c555d84319 100644
          client,
          server_info: create_test_server_info("Codex Apps"),
          tool_catalog: Arc::new(ClientToolCatalog::new(
-@@ -6271,6 +6273,7 @@ async fn reconciliation_reuses_connection_without_relisting_regular_tools() -> a
+@@ -6333,6 +6335,7 @@ async fn reconciliation_reuses_connection_without_relisting_regular_tools() -> a
          connection_sharing: Default::default(),
          shared_elicitation: None,
          _auth_change_notifications: None,
@@ -129,10 +129,10 @@ index 23ed549288..033e71354b 100644
          &self,
          server_key: McpServerKey,
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index 7b125bd36c..bf3a9b4dca 100644
+index 1425f286ff..7c423e23d2 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
-@@ -152,6 +152,7 @@ mod pagination;
+@@ -156,6 +156,7 @@ mod parent_socket;
  mod plugin_config;
  mod resource_client;
  mod resource_origin;
@@ -224,10 +224,10 @@ index 0000000000..cb81af8f84
 +    }
 +}
 diff --git a/codex-rs/codex-mcp/src/rmcp_client.rs b/codex-rs/codex-mcp/src/rmcp_client.rs
-index 1504e8f344..0a3efb769d 100644
+index c45069f067..74247afe0f 100644
 --- a/codex-rs/codex-mcp/src/rmcp_client.rs
 +++ b/codex-rs/codex-mcp/src/rmcp_client.rs
-@@ -372,9 +372,18 @@ impl ManagedClientStartup {
+@@ -409,9 +409,18 @@ impl ManagedClientStartup {
                  )
                  .await
                  {
@@ -249,7 +249,7 @@ index 1504e8f344..0a3efb769d 100644
                      Err(_) => {
                          return Err(StartupOutcomeError::from(anyhow!(
                              "MCP client startup timed out after {startup_timeout:?}"
-@@ -389,6 +398,7 @@ impl ManagedClientStartup {
+@@ -426,6 +435,7 @@ impl ManagedClientStartup {
                      client,
                      StartServerTaskParams {
                          server_key: server_key.clone(),
@@ -257,7 +257,7 @@ index 1504e8f344..0a3efb769d 100644
                          sharing_declined,
                          publish_apps,
                          is_codex_apps_mcp_server,
-@@ -1144,6 +1154,7 @@ async fn start_server_task(
+@@ -1243,6 +1253,7 @@ async fn start_server_task(
  ) -> Result<ManagedClient, StartupOutcomeError> {
      let StartServerTaskParams {
          server_key,
@@ -265,7 +265,7 @@ index 1504e8f344..0a3efb769d 100644
          sharing_declined,
          publish_apps,
          is_codex_apps_mcp_server,
-@@ -1208,6 +1219,9 @@ async fn start_server_task(
+@@ -1307,6 +1318,9 @@ async fn start_server_task(
          &initialize_result,
      );
      let initialize_result = initialize_result.map_err(StartupOutcomeError::from)?;
@@ -275,7 +275,7 @@ index 1504e8f344..0a3efb769d 100644
      if let Some(channel) = channel {
          channel.connect(server_name.clone(), &initialize_result);
      }
-@@ -1323,6 +1337,7 @@ async fn start_server_task(
+@@ -1422,6 +1436,7 @@ async fn start_server_task(
          connection_sharing,
          shared_elicitation: None,
          _auth_change_notifications: auth_change_notifications,
@@ -283,7 +283,7 @@ index 1504e8f344..0a3efb769d 100644
          client: Arc::clone(&client),
          server_info,
          tool_catalog: Arc::new(ClientToolCatalog::new(
-@@ -1428,6 +1443,7 @@ fn mcp_server_info_from_implementation(
+@@ -1527,6 +1542,7 @@ fn mcp_server_info_from_implementation(
  
  struct StartServerTaskParams {
      server_key: McpServerKey,
@@ -316,10 +316,10 @@ index 20da4e82a4..22719643bd 100644
      pub(crate) server_info: McpServerInfo,
      pub(crate) tool_catalog: Arc<ClientToolCatalog>,
 diff --git a/codex-rs/codex-mcp/src/server.rs b/codex-rs/codex-mcp/src/server.rs
-index 6ce552fd21..fcc2f110aa 100644
+index ae00e67d33..562a52a261 100644
 --- a/codex-rs/codex-mcp/src/server.rs
 +++ b/codex-rs/codex-mcp/src/server.rs
-@@ -165,6 +165,7 @@ pub(crate) fn has_explicit_http_authorization(config: &McpServerConfig) -> bool
+@@ -191,6 +191,7 @@ pub(crate) fn has_explicit_http_authorization(config: &McpServerConfig) -> bool
  /// those belong to a publication and can change without reconnecting.
  #[derive(Clone)]
  pub(crate) struct McpServerConnectionIdentity {
@@ -327,7 +327,7 @@ index 6ce552fd21..fcc2f110aa 100644
      auth: McpServerAuth,
      pub(crate) credential_policy: McpCredentialPolicy,
      transport: McpServerTransportConfig,
-@@ -302,6 +303,7 @@ impl McpServerConnectionIdentity {
+@@ -335,6 +336,7 @@ impl McpServerConnectionIdentity {
  
          Self {
              auth: config.auth.clone(),
@@ -335,8 +335,8 @@ index 6ce552fd21..fcc2f110aa 100644
              credential_policy: server.credential_policy(),
              transport: config.transport.clone(),
              environment_id: config.environment_id.clone(),
-@@ -328,6 +330,11 @@ impl McpServerConnectionIdentity {
-         }
+@@ -369,6 +371,11 @@ impl McpServerConnectionIdentity {
+             .is_some_and(McpRequestAuthSession::needs_owner_refresh)
      }
  
 +    pub(crate) fn with_restart_on_exit(mut self, enabled: bool) -> Self {
@@ -347,7 +347,7 @@ index 6ce552fd21..fcc2f110aa 100644
      pub(crate) fn has_same_connection_config(&self, other: &Self) -> bool {
          let same_runtime_auth = match (&self.runtime_auth, &other.runtime_auth) {
              (Some(CodexAuth::AgentIdentity(left)), Some(CodexAuth::AgentIdentity(right))) => {
-@@ -343,6 +350,7 @@ impl McpServerConnectionIdentity {
+@@ -384,6 +391,7 @@ impl McpServerConnectionIdentity {
              (Some(_), None) | (None, Some(_)) => false,
          };
          self.auth == other.auth
@@ -356,11 +356,11 @@ index 6ce552fd21..fcc2f110aa 100644
              && self.transport == other.transport
              && self.environment_id == other.environment_id
 diff --git a/codex-rs/codex-mcp/src/server_tests.rs b/codex-rs/codex-mcp/src/server_tests.rs
-index 3185e384e2..e7831a69d8 100644
+index 41aa464356..f1cffb89e9 100644
 --- a/codex-rs/codex-mcp/src/server_tests.rs
 +++ b/codex-rs/codex-mcp/src/server_tests.rs
-@@ -119,6 +119,16 @@ fn connection_identity_does_not_reuse_connections_across_credential_policies() {
-     assert!(!executor_identity.has_same_connection_config(&host_identity));
+@@ -155,6 +155,16 @@ fn connection_identity_tracks_the_request_auth_provider() -> anyhow::Result<()>
+     Ok(())
  }
  
 +#[test]
@@ -377,10 +377,10 @@ index 3185e384e2..e7831a69d8 100644
  fn executor_connection_identity_does_not_capture_host_environment_values() {
      let runtime_context = runtime_context();
 diff --git a/codex-rs/config/src/mcp_types.rs b/codex-rs/config/src/mcp_types.rs
-index ad6c878a04..882a4c614d 100644
+index 37dbdb7384..059739d8b0 100644
 --- a/codex-rs/config/src/mcp_types.rs
 +++ b/codex-rs/config/src/mcp_types.rs
-@@ -453,6 +453,10 @@ pub struct RawMcpServerConfig {
+@@ -461,6 +461,10 @@ pub struct RawMcpServerConfig {
      // The extension reads this from the layered config; it is not part of `McpServerConfig`.
      #[serde(default)]
      pub channel_during_turn: Option<bool>,
@@ -391,7 +391,7 @@ index ad6c878a04..882a4c614d 100644
      /// Whether startup requires a live connection or can use a valid cached tool catalog.
      #[serde(default)]
      pub startup_readiness: Option<McpStartupReadiness>,
-@@ -510,6 +514,7 @@ impl TryFrom<RawMcpServerConfig> for McpServerConfig {
+@@ -519,6 +523,7 @@ impl TryFrom<RawMcpServerConfig> for McpServerConfig {
              required,
              channel: _,
              channel_during_turn: _,
@@ -400,10 +400,10 @@ index ad6c878a04..882a4c614d 100644
              supports_parallel_tool_calls,
              tool_input_schema_max_bytes,
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 2ff4e92e11..289e3fc14e 100644
+index a478e11de6..78f633321b 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -4626,6 +4626,11 @@
+@@ -4742,6 +4742,11 @@
            "default": null,
            "type": "boolean"
          },
@@ -416,10 +416,10 @@ index 2ff4e92e11..289e3fc14e 100644
            "default": null,
            "items": {
 diff --git a/codex-rs/rmcp-client/src/lib.rs b/codex-rs/rmcp-client/src/lib.rs
-index 476ca6756b..91e81b0699 100644
+index 4a6fac6787..68e3b9002b 100644
 --- a/codex-rs/rmcp-client/src/lib.rs
 +++ b/codex-rs/rmcp-client/src/lib.rs
-@@ -112,6 +112,8 @@ pub use rmcp_client::RmcpClient;
+@@ -114,6 +114,8 @@ pub use rmcp_client::RmcpClient;
  pub use rmcp_client::SendElicitation;
  pub use rmcp_client::StreamableHttpBearerToken;
  pub use rmcp_client::ToolWithConnectorId;
@@ -445,11 +445,11 @@ index 196be76d44..e7076eb082 100644
  
  impl Transport<RoleClient> for LocalStdioTransport {
 diff --git a/codex-rs/rmcp-client/src/rmcp_client.rs b/codex-rs/rmcp-client/src/rmcp_client.rs
-index 444eaebde2..ad761cd2c9 100644
+index de30289e36..7341c4d44d 100644
 --- a/codex-rs/rmcp-client/src/rmcp_client.rs
 +++ b/codex-rs/rmcp-client/src/rmcp_client.rs
-@@ -117,6 +117,8 @@ use codex_config::types::OAuthCredentialsStoreMode;
- 
+@@ -121,6 +121,8 @@ use codex_config::types::OAuthCredentialsStoreMode;
+ mod session_expiry_transport;
  #[path = "stdio_handshake.rs"]
  mod stdio_handshake;
 +#[path = "stdio_restart.rs"]
@@ -457,7 +457,7 @@ index 444eaebde2..ad761cd2c9 100644
  #[path = "streamable_http_retry.rs"]
  mod streamable_http_retry;
  
-@@ -431,6 +433,7 @@ pub struct CancellableEventStreamRequest {
+@@ -483,6 +485,7 @@ pub struct CancellableEventStreamRequest {
  pub struct RmcpClient {
      // Drop our interest in retrying before the SDK transport uses its ordinary shutdown grace.
      stdio_process: Option<StdioProcessSlot>,
@@ -465,15 +465,15 @@ index 444eaebde2..ad761cd2c9 100644
      state: Mutex<ClientState>,
      transport_recipe: TransportRecipe,
      protocol_mode: McpProtocolMode,
-@@ -536,6 +539,7 @@ impl RmcpClient {
+@@ -606,6 +609,7 @@ impl RmcpClient {
                  transport: Some(transport),
              }),
              stdio_process: None,
 +            stdio_restart: None,
              transport_recipe,
-             protocol_mode: McpProtocolMode::Legacy,
+             protocol_mode,
              requires_read_only_tools: false,
-@@ -613,6 +617,7 @@ impl RmcpClient {
+@@ -683,6 +687,7 @@ impl RmcpClient {
                  transport: Some(transport),
              }),
              stdio_process,
@@ -481,7 +481,7 @@ index 444eaebde2..ad761cd2c9 100644
              transport_recipe,
              protocol_mode,
              initialize_context: Mutex::new(None),
-@@ -723,6 +728,7 @@ impl RmcpClient {
+@@ -793,6 +798,7 @@ impl RmcpClient {
                  transport: Some(transport),
              }),
              stdio_process: None,
@@ -489,10 +489,10 @@ index 444eaebde2..ad761cd2c9 100644
              transport_recipe,
              protocol_mode,
              initialize_context: Mutex::new(None),
-@@ -787,6 +793,10 @@ impl RmcpClient {
-             };
+@@ -852,6 +858,10 @@ impl RmcpClient {
          }
  
+         let oauth_runtime = self.install_ready_session(session).await?;
 +        if let Some(restart) = &self.stdio_restart {
 +            restart.mark_ready();
 +        }
@@ -500,22 +500,22 @@ index 444eaebde2..ad761cd2c9 100644
          if let Some(OAuthRuntime::Legacy(runtime)) = oauth_runtime
              && let Err(error) = runtime.persist_if_needed().await
          {
-@@ -1360,11 +1370,36 @@ impl RmcpClient {
+@@ -1444,11 +1454,36 @@ impl RmcpClient {
      }
  
-     async fn service(&self) -> Result<Arc<RunningService<RoleClient, ElicitationClientService>>> {
+     async fn current_session(&self) -> Result<Arc<ReadySession>> {
 -        let guard = self.state.lock().await;
 -        match &*guard {
--            ClientState::Ready { service, .. } => Ok(Arc::clone(service)),
+-            ClientState::Ready(session) => Ok(Arc::clone(session)),
 -            ClientState::Connecting { .. } => Err(anyhow!("MCP client not initialized")),
 -            ClientState::Closed => Err(anyhow!("MCP client is shut down")),
-+        // Keep the selected service and the recovery state in the same generation: a replacement
-+        // must not become ready between selecting the old service and checking its exit. The
++        // Keep the selected session and the recovery state in the same generation: a replacement
++        // must not become ready between selecting the old session and checking its exit. The
 +        // lock is released at the end of this block, before awaiting any recovery.
 +        let selected = {
 +            let guard = self.state.lock().await;
-+            let service = match &*guard {
-+                ClientState::Ready { service, .. } => service,
++            let session = match &*guard {
++                ClientState::Ready(session) => session,
 +                ClientState::Connecting { .. } => {
 +                    return Err(anyhow!("MCP client not initialized"));
 +                }
@@ -524,38 +524,40 @@ index 444eaebde2..ad761cd2c9 100644
 +            match &self.stdio_restart {
 +                Some(restart) => {
 +                    restart.check_available()?;
-+                    if service.is_closed()
-+                        || service.peer().is_transport_closed()
++                    if session.service.is_closed()
++                        || session.service.peer().is_transport_closed()
 +                        || restart.connection_exited()
 +                    {
 +                        None
 +                    } else {
-+                        Some(Arc::clone(service))
++                        Some(Arc::clone(session))
 +                    }
 +                }
-+                None => Some(Arc::clone(service)),
++                None => Some(Arc::clone(session)),
 +            }
 +        };
 +        match selected {
-+            Some(service) => Ok(service),
-+            None => self.service_after_stdio_exit().await,
++            Some(session) => Ok(session),
++            None => self.session_after_stdio_exit().await,
          }
      }
  
-@@ -1393,7 +1428,11 @@ impl RmcpClient {
-         let state = self.state.lock().await;
+@@ -1490,8 +1525,12 @@ impl RmcpClient {
          match &*state {
-             ClientState::Ready { service, .. } => {
--                service.is_closed() || service.peer().is_transport_closed()
-+                (service.is_closed() || service.peer().is_transport_closed())
-+                    && self
-+                        .stdio_restart
-+                        .as_ref()
-+                        .is_none_or(|restart| !restart.can_restart())
+             ClientState::Ready(session) => {
+                 session.is_expired()
+-                    || session.service.is_closed()
+-                    || session.service.peer().is_transport_closed()
++                    || ((session.service.is_closed()
++                        || session.service.peer().is_transport_closed())
++                        && self
++                            .stdio_restart
++                            .as_ref()
++                            .is_none_or(|restart| !restart.can_restart()))
              }
              ClientState::Connecting { .. } => false,
              ClientState::Closed => true,
-@@ -1413,6 +1452,9 @@ impl RmcpClient {
+@@ -1511,6 +1550,9 @@ impl RmcpClient {
      }
  
      async fn shutdown_for(&self, reason: StdioTermination) -> io::Result<()> {
@@ -565,9 +567,9 @@ index 444eaebde2..ad761cd2c9 100644
          let previous_state = {
              let mut guard = self.state.lock().await;
              std::mem::replace(&mut *guard, ClientState::Closed)
-@@ -1677,16 +1719,23 @@ impl RmcpClient {
-         };
+@@ -1804,16 +1846,23 @@ impl RmcpClient {
          let lifecycle = self.protocol_mode.client_lifecycle();
+         let session_expired = CancellationToken::new();
          let connect_stdio = |transport: StdioServerTransport, lifecycle| {
 -            client_service()
 -                .serve_with_lifecycle(
@@ -598,13 +600,13 @@ index 444eaebde2..ad761cd2c9 100644
 +            }
          };
          let mut discovery = None;
-         let (transport, oauth_runtime) = match pending_transport {
+         let (transport, oauth_runtime, handshake_cleanup) = match pending_transport {
 diff --git a/codex-rs/rmcp-client/src/stdio_restart.rs b/codex-rs/rmcp-client/src/stdio_restart.rs
 new file mode 100644
-index 0000000000..87c36360e4
+index 0000000000..50daf82a1c
 --- /dev/null
 +++ b/codex-rs/rmcp-client/src/stdio_restart.rs
-@@ -0,0 +1,479 @@
+@@ -0,0 +1,481 @@
 +//! Bounded recovery of an opted-in stdio connection, without replaying requests.
 +
 +use std::future::Future;
@@ -619,7 +621,6 @@ index 0000000000..87c36360e4
 +use anyhow::Result;
 +use anyhow::anyhow;
 +use rmcp::service::RoleClient;
-+use rmcp::service::RunningService;
 +use rmcp::service::RxJsonRpcMessage;
 +use rmcp::service::TxJsonRpcMessage;
 +use rmcp::transport::Transport;
@@ -631,9 +632,10 @@ index 0000000000..87c36360e4
 +use tracing::warn;
 +
 +use super::ClientState;
++use super::InitializeMode;
++use super::ReadySession;
 +use super::RmcpClient;
 +use super::TransportRecipe;
-+use crate::elicitation_client_service::ElicitationClientService;
 +use crate::stdio_server_launcher::StdioTermination;
 +
 +/// Retry delays and the uptime required to reset the budget of three launches.
@@ -786,9 +788,7 @@ index 0000000000..87c36360e4
 +}
 +
 +impl RmcpClient {
-+    pub(super) async fn service_after_stdio_exit(
-+        &self,
-+    ) -> Result<Arc<RunningService<RoleClient, ElicitationClientService>>> {
++    pub(super) async fn session_after_stdio_exit(&self) -> Result<Arc<ReadySession>> {
 +        let restart = self
 +            .stdio_restart
 +            .as_ref()
@@ -805,14 +805,14 @@ index 0000000000..87c36360e4
 +                {
 +                    let state = self.state.lock().await;
 +                    match &*state {
-+                        ClientState::Ready { service, .. }
-+                            if !service.is_closed()
-+                                && !service.peer().is_transport_closed()
++                        ClientState::Ready(session)
++                            if !session.service.is_closed()
++                                && !session.service.peer().is_transport_closed()
 +                                && !restart.connection_exited() =>
 +                        {
-+                            return Ok(Arc::clone(service));
++                            return Ok(Arc::clone(session));
 +                        }
-+                        ClientState::Ready { .. } => {}
++                        ClientState::Ready(_) => {}
 +                        _ => return Err(anyhow!("MCP client is shut down")),
 +                    }
 +                }
@@ -938,14 +938,14 @@ index 0000000000..87c36360e4
 +        {
 +            let state = self.state.lock().await;
 +            match &*state {
-+                ClientState::Ready { service, .. }
-+                    if !service.is_closed()
-+                        && !service.peer().is_transport_closed()
++                ClientState::Ready(session)
++                    if !session.service.is_closed()
++                        && !session.service.peer().is_transport_closed()
 +                        && !restart.connection_exited() =>
 +                {
 +                    return Ok(());
 +                }
-+                ClientState::Ready { .. } => {}
++                ClientState::Ready(_) => {}
 +                _ => return Err(anyhow!("MCP client is shut down")),
 +            }
 +        }
@@ -969,8 +969,12 @@ index 0000000000..87c36360e4
 +            }
 +            let connect = async {
 +                let transport = Self::create_pending_transport(&self.transport_recipe).await?;
-+                self.connect_pending_transport_with_initialize_retries(transport, &context)
-+                    .await
++                self.connect_pending_transport_with_initialize_retries(
++                    transport,
++                    &context,
++                    InitializeMode::Normal,
++                )
++                .await
 +            };
 +            let result = tokio::select! {
 +                biased;
@@ -984,12 +988,12 @@ index 0000000000..87c36360e4
 +                } => result,
 +            };
 +            match result {
-+                Ok((service, oauth)) => {
++                Ok(session) => {
 +                    let mut state = self.state.lock().await;
 +                    if matches!(*state, ClientState::Closed) || restart.shutdown.is_cancelled() {
 +                        return Err(anyhow!("MCP client is shut down"));
 +                    }
-+                    *state = ClientState::Ready { service, oauth };
++                    *state = ClientState::Ready(session);
 +                    restart.mark_ready();
 +                    self.tool_list_revision.fetch_add(1, Ordering::AcqRel);
 +                    info!(attempt, "restarted MCP stdio server");

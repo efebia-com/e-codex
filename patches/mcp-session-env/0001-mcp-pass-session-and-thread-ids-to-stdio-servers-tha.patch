@@ -1,4 +1,4 @@
-From 307bbe32711cc1f53644afc7a6c7953aea0cbe71 Mon Sep 17 00:00:00 2001
+From b60b2ef34f023aef5b550fbb016c84e379c58d9a Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:54:13 +0100
 Subject: [PATCH 1/2] mcp: pass session and thread ids to stdio servers that
@@ -38,10 +38,10 @@ between threads that requested different ids.
  create mode 100644 codex-rs/config/src/mcp_codex_env_tests.rs
 
 diff --git a/codex-rs/cli/src/doctor.rs b/codex-rs/cli/src/doctor.rs
-index dffd3215de..d88db512d9 100644
+index 16b1e1fa9f..ad5ccb17d6 100644
 --- a/codex-rs/cli/src/doctor.rs
 +++ b/codex-rs/cli/src/doctor.rs
-@@ -1610,7 +1610,7 @@ async fn mcp_check_from_servers(servers: &HashMap<String, McpServerConfig>) -> D
+@@ -1611,7 +1611,7 @@ async fn mcp_check_from_servers(servers: &HashMap<String, McpServerConfig>) -> D
                                  env_var.name()
                              ));
                          }
@@ -51,10 +51,10 @@ index dffd3215de..d88db512d9 100644
                      }
                  }
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index 8640fcd26a..8049993966 100644
+index 8ad2e592d3..8cc5283009 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
-@@ -47,6 +47,7 @@ pub use sandbox_metadata::MCP_SANDBOX_STATE_CAPABILITY;
+@@ -50,6 +50,7 @@ pub use sandbox_metadata::MCP_SANDBOX_STATE_CAPABILITY;
  pub use sandbox_metadata::MCP_SANDBOX_STATE_META_CAPABILITY;
  pub use sandbox_metadata::SandboxState;
  pub use server_key::McpServerKey;
@@ -62,7 +62,7 @@ index 8640fcd26a..8049993966 100644
  pub use tool_catalog_cache::McpToolCatalogCache;
  pub use tool_request_meta::McpToolRequestMetaHook;
  pub use tool_request_meta::McpToolRequestMetaProvider;
-@@ -156,6 +157,7 @@ mod sandbox_executable;
+@@ -160,6 +161,7 @@ mod sandbox_executable;
  mod sandbox_metadata;
  pub(crate) mod server;
  mod server_key;
@@ -71,11 +71,11 @@ index 8640fcd26a..8049993966 100644
  mod tool_request_meta;
  pub(crate) mod tools;
 diff --git a/codex-rs/codex-mcp/src/rmcp_client.rs b/codex-rs/codex-mcp/src/rmcp_client.rs
-index 523f779028..1504e8f344 100644
+index 3ef8c1a6c8..c45069f067 100644
 --- a/codex-rs/codex-mcp/src/rmcp_client.rs
 +++ b/codex-rs/codex-mcp/src/rmcp_client.rs
-@@ -1519,6 +1519,8 @@ pub(crate) async fn make_rmcp_client(
-         } => {
+@@ -1657,6 +1657,8 @@ pub(crate) async fn make_rmcp_client(
+             }
              let command_os: OsString = command.into();
              let args_os: Vec<OsString> = args.into_iter().map(Into::into).collect();
 +            let env =
@@ -84,7 +84,7 @@ index 523f779028..1504e8f344 100644
                  env.into_iter()
                      .map(|(key, value)| (key.into(), value.into()))
 diff --git a/codex-rs/codex-mcp/src/runtime.rs b/codex-rs/codex-mcp/src/runtime.rs
-index 262abc78d7..791f44503c 100644
+index 2798738229..aee26288b0 100644
 --- a/codex-rs/codex-mcp/src/runtime.rs
 +++ b/codex-rs/codex-mcp/src/runtime.rs
 @@ -74,6 +74,7 @@ use crate::mcp::CODEX_APPS_MCP_SERVER_NAME;
@@ -95,7 +95,7 @@ index 262abc78d7..791f44503c 100644
  use crate::tool_catalog_cache::McpToolCatalogCache;
  use crate::tools::ToolInfo;
  
-@@ -1208,6 +1209,7 @@ pub struct McpRuntimeContext {
+@@ -1217,6 +1218,7 @@ pub struct McpRuntimeContext {
      ready_environments: HashMap<String, Arc<Environment>>,
      local_process_cwd: PathBuf,
      local_http_client: Arc<dyn HttpClient>,
@@ -103,7 +103,7 @@ index 262abc78d7..791f44503c 100644
  }
  
  /// Applies the local HTTP headers helper configured for an MCP server.
-@@ -1257,9 +1259,20 @@ impl McpRuntimeContext {
+@@ -1275,9 +1277,20 @@ impl McpRuntimeContext {
              ready_environments: HashMap::new(),
              local_process_cwd,
              local_http_client,
@@ -125,26 +125,26 @@ index 262abc78d7..791f44503c 100644
      pub fn with_connection_pool(mut self, pool: McpConnectionPool) -> Self {
          self.connection_pool = Some(pool);
 diff --git a/codex-rs/codex-mcp/src/server.rs b/codex-rs/codex-mcp/src/server.rs
-index 0933b4279c..6ce552fd21 100644
+index 7e0b8526dc..ae00e67d33 100644
 --- a/codex-rs/codex-mcp/src/server.rs
 +++ b/codex-rs/codex-mcp/src/server.rs
-@@ -8,6 +8,7 @@ use crate::McpServerKey;
- use crate::auth::McpAuthProvider;
+@@ -10,6 +10,7 @@ use crate::auth::McpAuthProvider;
+ use crate::auth::McpRequestAuthSession;
  use crate::mcp::CODEX_APPS_MCP_SERVER_NAME;
  use crate::runtime::McpRuntimeContext;
 +use crate::session_env::requested_codex_env;
  use codex_config::AppToolApproval;
  use codex_config::McpServerAuth;
  use codex_config::McpServerConfig;
-@@ -177,6 +178,7 @@ pub(crate) struct McpServerConnectionIdentity {
+@@ -204,6 +205,7 @@ pub(crate) struct McpServerConnectionIdentity {
      resolved_environment: Result<Option<Arc<Environment>>, String>,
      local_stdio_fallback_cwd: Option<PathBuf>,
      referenced_environment_variables: Vec<(String, Option<OsString>)>,
 +    codex_env: Vec<(String, String)>,
      runtime_auth: Option<CodexAuth>,
      runtime_auth_token: Option<String>,
-     runtime_auth_mode: Option<codex_features::RuntimeAuthMode>,
-@@ -283,6 +285,13 @@ impl McpServerConnectionIdentity {
+     request_auth_provider: Option<McpRequestAuthSession>,
+@@ -311,6 +313,13 @@ impl McpServerConnectionIdentity {
              McpCredentialPolicy::HostFallbackAllowed => referenced_environment_variables(config),
              McpCredentialPolicy::ExecutorOnly => Vec::new(),
          };
@@ -155,25 +155,25 @@ index 0933b4279c..6ce552fd21 100644
 +            }
 +            McpServerTransportConfig::StreamableHttp { .. } => Vec::new(),
 +        };
-         let runtime_auth = runtime_auth_provider.and(auth).cloned();
-         let runtime_auth_token = runtime_auth.as_ref().and_then(|auth| auth.get_token().ok());
-         let oauth_store_was_contended = oauth_credentials
-@@ -307,6 +316,7 @@ impl McpServerConnectionIdentity {
+         let runtime_auth = if server.request_auth_provider().is_none() {
+             runtime_auth_provider.and(auth).cloned()
+         } else {
+@@ -341,6 +350,7 @@ impl McpServerConnectionIdentity {
              resolved_environment: resolved_environment.clone(),
              local_stdio_fallback_cwd,
              referenced_environment_variables,
 +            codex_env,
              runtime_auth,
              runtime_auth_token,
-             runtime_auth_mode,
-@@ -347,6 +357,7 @@ impl McpServerConnectionIdentity {
+             request_auth_provider: server.request_auth_provider().cloned(),
+@@ -389,6 +399,7 @@ impl McpServerConnectionIdentity {
              && same_resolved_environment(&self.resolved_environment, &other.resolved_environment)
              && self.local_stdio_fallback_cwd == other.local_stdio_fallback_cwd
              && self.referenced_environment_variables == other.referenced_environment_variables
 +            && self.codex_env == other.codex_env
              && same_runtime_auth
              && self.runtime_auth_token == other.runtime_auth_token
-             && self.runtime_auth_mode == other.runtime_auth_mode
+             && self.request_auth_provider == other.request_auth_provider
 diff --git a/codex-rs/codex-mcp/src/session_env.rs b/codex-rs/codex-mcp/src/session_env.rs
 new file mode 100644
 index 0000000000..c0b6f527a0
@@ -397,7 +397,7 @@ index 0000000000..26a07f539c
 +    assert!(fixture::key(&thread_a, &plain) == fixture::key(&thread_b, &plain));
 +}
 diff --git a/codex-rs/config/src/lib.rs b/codex-rs/config/src/lib.rs
-index b2589949d8..00225da2c2 100644
+index 33e7bd3623..2c3c20405b 100644
 --- a/codex-rs/config/src/lib.rs
 +++ b/codex-rs/config/src/lib.rs
 @@ -25,6 +25,7 @@ mod in_app_browser_requirements;
@@ -408,7 +408,7 @@ index b2589949d8..00225da2c2 100644
  mod mcp_edit;
  mod mcp_ema;
  mod mcp_ema_cancellation;
-@@ -188,6 +189,8 @@ pub use marketplace_edit::RemoveMarketplaceConfigOutcome;
+@@ -190,6 +191,8 @@ pub use marketplace_edit::RemoveMarketplaceConfigOutcome;
  pub use marketplace_edit::record_user_marketplace;
  pub use marketplace_edit::remove_user_marketplace;
  pub use marketplace_edit::remove_user_marketplace_config;
@@ -528,7 +528,7 @@ index 0000000000..986403d1fb
 +    assert_eq!(deserialized.validate_source(), Ok(()));
 +}
 diff --git a/codex-rs/config/src/mcp_types.rs b/codex-rs/config/src/mcp_types.rs
-index 92b1743038..208e4c3f2c 100644
+index 3652086f80..99610c76d0 100644
 --- a/codex-rs/config/src/mcp_types.rs
 +++ b/codex-rs/config/src/mcp_types.rs
 @@ -17,9 +17,11 @@ use serde::Deserializer;
@@ -573,10 +573,10 @@ index 92b1743038..208e4c3f2c 100644
          }
      }
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index d31ea74976..41286c4df5 100644
+index 2e79909b6f..25b5a9c723 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -3007,6 +3007,7 @@
+@@ -3111,6 +3111,7 @@
                "type": "string"
              },
              "source": {
@@ -585,7 +585,7 @@ index d31ea74976..41286c4df5 100644
              }
            },
 diff --git a/codex-rs/core/src/session/mcp.rs b/codex-rs/core/src/session/mcp.rs
-index 10903dae65..0006d29a37 100644
+index 9c60d32c75..567c72ad5d 100644
 --- a/codex-rs/core/src/session/mcp.rs
 +++ b/codex-rs/core/src/session/mcp.rs
 @@ -206,6 +206,10 @@ impl Session {
