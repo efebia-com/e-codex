@@ -17,9 +17,17 @@
 # with its filter. Every line runs even after a failure; the summary lists the
 # failures. A line that runs no test at all (a filter matching nothing) counts
 # as a failure.
+#
+# A test binary (or doctest run) still running after EXTENSION_TEST_TIMEOUT
+# seconds (default 600) is stopped with its process group and counts as a
+# failure, so a hung test ends the run with its log instead of holding the
+# machine.
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-require cargo jq
+require cargo jq timeout
+
+test_timeout="${EXTENSION_TEST_TIMEOUT:-600}"
+[[ "$test_timeout" =~ ^[1-9][0-9]*$ ]] || die "EXTENSION_TEST_TIMEOUT must be a number of seconds, got: $test_timeout"
 
 [[ "${1:-}" == "--source" && -n "${2:-}" ]] || die "usage: $0 --source <dir>"
 source_dir="$(cd "$2" && pwd)"
@@ -176,8 +184,21 @@ run_executable() {
     return 1
   }
   mapfile -d '' environment <"${records}/${name}.env"
-  echo "     Running ${executable#"${codex_rs}/"}"
-  (cd "$(cat "${records}/${name}.cwd")" && env -i "${environment[@]}" "$executable" ${filter:+"$filter"})
+  echo "     Running ${executable#"${codex_rs}/"} ($(date -u +%T))"
+  (cd "$(cat "${records}/${name}.cwd")" &&
+    bounded "$name" env -i "${environment[@]}" "$executable" ${filter:+"$filter"})
+}
+
+# Run a command for at most test_timeout seconds, the first argument naming it.
+# On timeout, timeout(1) stops the command's whole process group.
+bounded() {
+  local label="$1" start=$SECONDS status=0
+  shift
+  timeout --kill-after=30 "$test_timeout" "$@" || status=$?
+  if ((status != 0 && SECONDS - start >= test_timeout)); then
+    echo "error: ${label} still running after ${test_timeout} s, stopped" >&2
+  fi
+  return "$status"
 }
 
 passed=()
@@ -199,7 +220,8 @@ for ((n = 0; n < ${#line_command[@]}; n++)); do
     run_executable "$executable" "$filter" 2>&1 | tee -a "$output" || status=1
   done
   if [[ -n "${doc_packages[n]:-}" ]]; then
-    (cd "$codex_rs" && cargo test --no-fail-fast --doc -p "${line_package[n]}" ${filter:+"$filter"}) 2>&1 |
+    (cd "$codex_rs" &&
+      bounded "doctests of ${line_package[n]}" cargo test --no-fail-fast --doc -p "${line_package[n]}" ${filter:+"$filter"}) 2>&1 |
       tee -a "$output" || status=1
   fi
   if ((status == 0)); then

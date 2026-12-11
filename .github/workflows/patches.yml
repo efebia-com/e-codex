@@ -103,6 +103,10 @@ jobs:
           (while sleep 60; do
             free -m | awk -v t="$(date -u +%T)" '/^Mem:/ { m = $7 } /^Swap:/ { s = $3 }
               END { printf "== %s memory: %s MB available, %s MB swap used\n", t, m, s }'
+            # What a hung test could be using up: processes, memory, disk.
+            ps -eo rss=,comm= --sort=-rss | awk -v d="$(df -m --output=avail "$SOURCE_DIR" | tail -n 1)" '
+              NR == 1 { top = sprintf("%s (%d MB)", $2, $1 / 1024) }
+              END { printf "   %d processes, largest %s, %d MB disk free\n", NR, top, d }'
           done) &
           monitor=$!
           status=0
