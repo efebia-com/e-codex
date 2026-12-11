@@ -1,4 +1,4 @@
-From 7cfd70a3f2337ac35776882afb87b71931f89ffe Mon Sep 17 00:00:00 2001
+From 8a769a06d5a2a207f21ec430a7c28a97852bd950 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:52:56 +0100
 Subject: [PATCH] app-server: test opted-in MCP process restarts
@@ -818,10 +818,10 @@ index 0000000000..4d63740e89
 +if __name__ == "__main__":
 +    main()
 diff --git a/codex-rs/app-server/tests/suite/v2/mod.rs b/codex-rs/app-server/tests/suite/v2/mod.rs
-index eb324eab00..905d1a694f 100644
+index bc7303fd35..ce9687a196 100644
 --- a/codex-rs/app-server/tests/suite/v2/mod.rs
 +++ b/codex-rs/app-server/tests/suite/v2/mod.rs
-@@ -96,6 +96,7 @@ mod mcp_event_stream;
+@@ -97,6 +97,7 @@ mod mcp_event_stream;
  mod mcp_protocol_default;
  mod mcp_resource;
  mod mcp_resource_origin;

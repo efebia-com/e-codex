@@ -1,4 +1,4 @@
-From b5b46712a4f42ce2844910dae860af173cae44e2 Mon Sep 17 00:00:00 2001
+From 43ef0c7339d8fe56da7060634a77efd3629ee084 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 14:15:35 +0100
 Subject: [PATCH 3/3] core: raise the recursion limit for MCP recovery futures
@@ -9,7 +9,7 @@ Release builds of the library exceed rustc's default query depth when laying out
  1 file changed, 3 insertions(+)
 
 diff --git a/codex-rs/core/src/lib.rs b/codex-rs/core/src/lib.rs
-index 6a5e9143af..d201d636da 100644
+index da72ae9737..a6ff6170e1 100644
 --- a/codex-rs/core/src/lib.rs
 +++ b/codex-rs/core/src/lib.rs
 @@ -4,6 +4,9 @@

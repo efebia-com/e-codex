@@ -17,3 +17,4 @@ process-status-file
 cli-display-version
 channels-ui
 status-line-compact
+cli-config-overrides

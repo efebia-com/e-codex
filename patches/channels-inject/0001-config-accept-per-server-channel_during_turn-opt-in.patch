@@ -1,4 +1,4 @@
-From 85e715c715e0a15c7c7c92768aa9c5eb16a3a6b5 Mon Sep 17 00:00:00 2001
+From 1c119ce3cdd4a4624b614ae5470cfa50d9c003bf Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:42:15 +0100
 Subject: [PATCH 1/7] config: accept per-server channel_during_turn opt-in
@@ -10,10 +10,10 @@ Subject: [PATCH 1/7] config: accept per-server channel_during_turn opt-in
  3 files changed, 26 insertions(+)
 
 diff --git a/codex-rs/config/src/mcp_types.rs b/codex-rs/config/src/mcp_types.rs
-index 208e4c3f2c..ad6c878a04 100644
+index 99610c76d0..37dbdb7384 100644
 --- a/codex-rs/config/src/mcp_types.rs
 +++ b/codex-rs/config/src/mcp_types.rs
-@@ -449,6 +449,10 @@ pub struct RawMcpServerConfig {
+@@ -457,6 +457,10 @@ pub struct RawMcpServerConfig {
      // The MCP runtime reads this from the layered config; it is not part of `McpServerConfig`.
      #[serde(default)]
      pub channel: Option<bool>,
@@ -24,7 +24,7 @@ index 208e4c3f2c..ad6c878a04 100644
      /// Whether startup requires a live connection or can use a valid cached tool catalog.
      #[serde(default)]
      pub startup_readiness: Option<McpStartupReadiness>,
-@@ -505,6 +509,7 @@ impl TryFrom<RawMcpServerConfig> for McpServerConfig {
+@@ -514,6 +518,7 @@ impl TryFrom<RawMcpServerConfig> for McpServerConfig {
              enabled,
              required,
              channel: _,
@@ -33,10 +33,10 @@ index 208e4c3f2c..ad6c878a04 100644
              supports_parallel_tool_calls,
              tool_input_schema_max_bytes,
 diff --git a/codex-rs/config/src/mcp_types_tests.rs b/codex-rs/config/src/mcp_types_tests.rs
-index d893b0779e..a93cfdd880 100644
+index fab2eda20a..88052dfb77 100644
 --- a/codex-rs/config/src/mcp_types_tests.rs
 +++ b/codex-rs/config/src/mcp_types_tests.rs
-@@ -4,6 +4,22 @@ use pretty_assertions::assert_eq;
+@@ -5,6 +5,22 @@ use pretty_assertions::assert_eq;
  use std::collections::HashMap;
  use std::path::Path;
  
@@ -60,10 +60,10 @@ index d893b0779e..a93cfdd880 100644
  fn app_tool_approval_restrictions_never_weaken_either_policy() {
      use AppToolApproval::Approve;
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 94263519c7..2ff4e92e11 100644
+index af5b9cf0fa..c60604a4de 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -4522,6 +4522,11 @@
+@@ -4696,6 +4696,11 @@
            "description": "Pass this server's `notifications/claude/channel` notifications to the chat as input. Takes effect only when the server also declares the `claude/channel` experimental capability.",
            "type": "boolean"
          },

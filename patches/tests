@@ -62,4 +62,6 @@ channels-ui: -p codex-tui --lib channel_messages
 
 status-line-compact: -p codex-tui status_line
 status-line-compact: -p codex-core --lib config::schema::tests
-status-line-compact: -p codex-core --lib config_toml_deserializes_status_line_style
+status-line-compact: -p codex-config --lib config_toml_deserializes_status_line_style
+
+cli-config-overrides: -p codex-utils-cli --lib extension_keys_are_accepted_as_overrides
