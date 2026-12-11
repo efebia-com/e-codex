@@ -135,6 +135,15 @@ jobs:
           upstream-tag: ${{ needs.plan.outputs.upstream_tag }}
       - name: Prepare source
         run: scripts/prepare-source.sh "${{ needs.plan.outputs.upstream_tag }}" "$SOURCE_DIR"
+      - name: Restore the dependency build cache
+        # Third-party crates change little between upstream releases. Only main saves
+        # the cache; pull requests and release runs restore it.
+        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: .work/src/codex-rs -> target
+          shared-key: extension-tests
+          cache-on-failure: "true"
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: Fetch the Codex-built V8 (checksums verified)
         run: scripts/fetch-v8.sh --source "$SOURCE_DIR" --target "x86_64-unknown-linux-gnu" --cache "${RUNNER_TEMP}/rusty_v8" >>"$GITHUB_ENV"
       - name: Add swap for the test build
@@ -164,6 +173,8 @@ jobs:
           # Two rustc processes and two test threads at a time keep the job within memory.
           CARGO_BUILD_JOBS: "2"
           RUST_TEST_THREADS: "2"
+          # No debug info in the test binaries: less memory and faster links.
+          CARGO_PROFILE_DEV_DEBUG: "none"
         run: |
           echo 1000 >/proc/self/oom_score_adj
           (while sleep 60; do
