@@ -252,12 +252,34 @@ jobs:
           sudo mkswap "$swapfile"
           sudo swapon "$swapfile"
           free -h
+      - name: Keep the runner out of the OOM killer
+        # As in the test job: under memory pressure the kernel must kill a compiler,
+        # not the runner, or the job is lost with its log.
+        run: |
+          for pid in $(pgrep -f 'Runner\.(Listener|Worker)'); do
+            echo -1000 | sudo tee "/proc/${pid}/oom_score_adj" >/dev/null
+          done
+          if systemctl is-active --quiet systemd-oomd; then sudo systemctl stop systemd-oomd; fi
+          free -m
       - name: Fetch the Codex-built V8 (checksums verified)
         run: scripts/fetch-v8.sh --source "$SOURCE_DIR" --target "$TARGET" --cache "${RUNNER_TEMP}/rusty_v8" >>"$GITHUB_ENV"
       - name: Build
         env:
           CODEX_DISPLAY_VERSION: ${{ needs.plan.outputs.version }}
-        run: scripts/build.sh --release --target "$TARGET" --source "$SOURCE_DIR" --out "${RUNNER_TEMP}/package"
+          # Three release rustc processes at a time instead of four: the 0.177.1 build
+          # lost its runner after 66 minutes.
+          CARGO_BUILD_JOBS: "3"
+        run: |
+          echo 1000 >/proc/self/oom_score_adj
+          (while sleep 60; do
+            free -m | awk -v t="$(date -u +%T)" '/^Mem:/ { m = $7 } /^Swap:/ { s = $3 }
+              END { printf "== %s memory: %s MB available, %s MB swap used\n", t, m, s }'
+          done) &
+          monitor=$!
+          status=0
+          scripts/build.sh --release --target "$TARGET" --source "$SOURCE_DIR" --out "${RUNNER_TEMP}/package" || status=$?
+          kill "$monitor"
+          exit "$status"
       - name: Package
         run: |
           scripts/package.sh --package "${RUNNER_TEMP}/package" --source "$SOURCE_DIR" \
