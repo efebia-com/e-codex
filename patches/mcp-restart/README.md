@@ -1,17 +1,6 @@
 # Restart exited stdio MCP servers
 
-Apply these three patches after channels-inject through `3520f1ce49`.
-Source commits: `97ecc5e620` (implementation and unit tests), `8ce22362e4` (integration tests),
-`1a5419ffff` (`codex-core` recursion limit of 256 in the library and in the `all` integration test
-binary, as in other workspace crates; replaces `6671a864df`, which covered only the library).
-
-These replace `bb516a1538`/`b5f7857095` after the first integrated verification. Service selection
-checks the recovery state while holding the client state lock. Tests wait for the catalog revision
-after recovery, account for discovery's initial probe process, and inspect budget exhaustion only
-after the client has observed the final exit. Fixture helpers return errors instead of panicking
-on missing values. The nine integration cases and the targeted commands below are unchanged.
-Service selection releases that lock before awaiting recovery (`97ecc5e620` replaces `69f37f0121`;
-the integration test patch is unchanged in content).
+With `restart_on_exit`, Codex restarts a stdio MCP server whose process exits:
 
 ```toml
 [mcp_servers.example]
@@ -46,18 +35,5 @@ when they disappear. The tool catalog revision changes after a successful restar
 
 Limitation: as upstream, the tool catalog is listed again after a restart only when the `mcp_tool_list_changed` feature is enabled; otherwise the cached tools may remain in use.
 
-Targeted checks (run in the integrated source tree):
-
-```sh
-cargo test -p codex-rmcp-client --test stdio_restart
-cargo test -p codex-rmcp-client --lib stdio_restart::
-cargo test -p codex-mcp --lib restart::
-cargo test -p codex-mcp --lib changing_restart_policy_requires_a_new_connection
-cargo test -p codex-rmcp-client --test process_group_cleanup
-cargo test -p codex-rmcp-client --test mcp_2026_stdio_discovery
-cargo test -p codex-rmcp-client --test mcp_2026_stdio
-cargo test -p codex-core --lib config::schema::tests
-```
-
-The app-server mcp-restart-tests series follows these patches and covers turn recovery, delivery,
+Tests: the `mcp-restart` lines of [`patches/tests`](../tests). The app-server mcp-restart-tests series follows these patches and covers turn recovery, delivery,
 capability loss, shutdown, environment identity and sub-agent ownership.

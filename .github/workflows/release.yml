@@ -7,8 +7,7 @@
 # release is published. Any failure publishes nothing and opens an issue; the
 # scheduled check does not retry that upstream version while the issue is open.
 #
-# scripts/release-scheduled.sh makes the same release on a build machine. Keep
-# one schedule only: remove this one while a build machine runs that script.
+# scripts/release-local.sh makes the same release by hand on a Linux x86_64 machine.
 #
 # Run it manually to retry, to build a given upstream tag, or (with force) to
 # publish a new revision of an already published upstream version.
