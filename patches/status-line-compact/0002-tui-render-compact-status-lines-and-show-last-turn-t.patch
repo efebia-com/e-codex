@@ -1,4 +1,4 @@
-From ce935b575ba4798ada73d42fe4ef4bb8d8ce933c Mon Sep 17 00:00:00 2001
+From ed52e249528bfc944b2916cd346b3b8a0836ebcd Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Sat, 21 Nov 2026 21:10:14 +0100
 Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
@@ -10,7 +10,7 @@ Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
  codex-rs/tui/src/app/thread_view_lifecycle.rs |   5 +
  .../tui/src/app_server_session/history.rs     |  43 ++++
  codex-rs/tui/src/bottom_pane/mod.rs           |   3 +
- .../src/bottom_pane/status_line_compact.rs    | 220 ++++++++++++++++++
+ .../src/bottom_pane/status_line_compact.rs    | 221 ++++++++++++++++++
  .../tui/src/bottom_pane/status_line_setup.rs  |  16 +-
  .../tui/src/bottom_pane/status_line_style.rs  |   3 +-
  .../src/bottom_pane/status_surface_preview.rs |  21 +-
@@ -24,7 +24,7 @@ Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
  .../tui/src/chatwidget/status_surfaces.rs     |  94 +++++++-
  .../src/chatwidget/tests/status_and_layout.rs |  78 +++++++
  codex-rs/tui/src/token_usage.rs               |  11 +-
- 20 files changed, 610 insertions(+), 31 deletions(-)
+ 20 files changed, 611 insertions(+), 31 deletions(-)
  create mode 100644 codex-rs/tui/src/bottom_pane/status_line_compact.rs
 
 diff --git a/codex-rs/tui/src/app/session_lifecycle.rs b/codex-rs/tui/src/app/session_lifecycle.rs
@@ -261,10 +261,10 @@ index 33698b6d66..5c3b683045 100644
  pub(crate) use voice_strip::VoiceStripPhase;
 diff --git a/codex-rs/tui/src/bottom_pane/status_line_compact.rs b/codex-rs/tui/src/bottom_pane/status_line_compact.rs
 new file mode 100644
-index 0000000000..b1f0541961
+index 0000000000..e963c7a247
 --- /dev/null
 +++ b/codex-rs/tui/src/bottom_pane/status_line_compact.rs
-@@ -0,0 +1,220 @@
+@@ -0,0 +1,221 @@
 +//! Compact rendering for the configurable built-in status line.
 +
 +use chrono::DateTime;
@@ -453,6 +453,7 @@ index 0000000000..b1f0541961
 +        let timezone = FixedOffset::east_opt(3_600).expect("valid offset");
 +        let now = timezone.with_ymd_and_hms(2026, 11, 21, 20, 44, 0).unwrap();
 +        let mut window = RateLimitWindowDisplay {
++            captured_at: now.with_timezone(&chrono::Local),
 +            used_percent: 69.9,
 +            resets_at_unix: Some(now.timestamp() + 91 * 60),
 +            resets_at: None,
