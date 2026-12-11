@@ -1,0 +1,86 @@
+From a4078bd6ab46e4f6589e6483312bf7af4c0959c4 Mon Sep 17 00:00:00 2001
+From: Calogero Mandracchia <calogero@efebia.com>
+Date: Fri, 11 Dec 2026 10:34:15 +0100
+Subject: [PATCH] cli: accept the extension config keys in -c overrides
+
+`-c`/`--config` only accepts the keys in the frozen legacy list. Add the
+keys introduced by the extensions (mcp_servers.<name>.channel,
+channel_during_turn and restart_on_exit, tui.status_line_file and
+tui.status_line_style), so they can be set per launch as before.
+---
+ .../cli/src/extension_overrides_tests.rs      | 29 +++++++++++++++++++
+ codex-rs/utils/cli/src/legacy_fields.rs       | 10 +++++--
+ 2 files changed, 36 insertions(+), 3 deletions(-)
+ create mode 100644 codex-rs/utils/cli/src/extension_overrides_tests.rs
+
+diff --git a/codex-rs/utils/cli/src/extension_overrides_tests.rs b/codex-rs/utils/cli/src/extension_overrides_tests.rs
+new file mode 100644
+index 0000000000..0ed78b2a52
+--- /dev/null
++++ b/codex-rs/utils/cli/src/extension_overrides_tests.rs
+@@ -0,0 +1,29 @@
++use crate::CliConfigOverrides;
++use pretty_assertions::assert_eq;
++use std::collections::BTreeSet;
++
++#[test]
++fn extension_keys_are_accepted_as_overrides() {
++    let overrides = CliConfigOverrides {
++        raw_overrides: [
++            "mcp_servers.local.channel=true",
++            "mcp_servers.local.channel_during_turn=true",
++            "mcp_servers.local.restart_on_exit=true",
++            "mcp_servers = { other = { channel = true, restart_on_exit = true } }",
++            "tui.status_line_file='/tmp/status.json'",
++            "tui.status_line_style='compact'",
++        ]
++        .map(String::from)
++        .into(),
++    };
++    assert_eq!(
++        overrides.legacy_keys().expect("extension keys"),
++        BTreeSet::from([
++            "mcp_servers.*.channel".to_string(),
++            "mcp_servers.*.channel_during_turn".to_string(),
++            "mcp_servers.*.restart_on_exit".to_string(),
++            "tui.status_line_file".to_string(),
++            "tui.status_line_style".to_string(),
++        ])
++    );
++}
+diff --git a/codex-rs/utils/cli/src/legacy_fields.rs b/codex-rs/utils/cli/src/legacy_fields.rs
+index 4a6d5cc427..7d064a7b80 100644
+--- a/codex-rs/utils/cli/src/legacy_fields.rs
++++ b/codex-rs/utils/cli/src/legacy_fields.rs
+@@ -226,9 +226,9 @@ pub(super) fn fields(path: &str) -> &'static str {
+         "marketplaces.*" => "auto_update last_revision last_updated ref source source_type sparse_paths",
+         "mcp_enterprise_managed_auth" => "idp",
+         "mcp_enterprise_managed_auth.idp" => "client_id client_secret issuer token_endpoint_auth_method",
+-        "mcp_servers.*" => "args auth bearer_token bearer_token_env_var command cwd default_tools_approval_mode disabled_tools
++        "mcp_servers.*" => "args auth bearer_token bearer_token_env_var channel channel_during_turn command cwd default_tools_approval_mode disabled_tools
+             enabled enabled_tools env env_http_headers env_vars environment_id http_headers http_headers_helper
+-            http_headers_helper_env_vars name oauth oauth_resource omit_tools_from required scopes
++            http_headers_helper_env_vars name oauth oauth_resource omit_tools_from required restart_on_exit scopes
+             startup_readiness startup_timeout_ms startup_timeout_sec supports_parallel_tool_calls
+             tool_input_schema_max_bytes tool_timeout_sec tools url",
+         "mcp_servers.*.env_vars" => "name source",
+@@ -311,7 +311,7 @@ pub(super) fn fields(path: &str) -> &'static str {
+             keymap model_availability_nux mouse_scroll_speed notification_condition notification_method
+             notifications pet pet_anchor presets question_esc_back raw_output_mode rendering resume_cwd
+             right_click_paste screen_reader_detection_done session_picker_view show_server_version_notice
+-            show_tooltips sidebar_width_percent status_line status_line_provider status_line_use_colors
++            show_tooltips sidebar_width_percent status_line status_line_file status_line_provider status_line_style status_line_use_colors
+             terminal_resize_reflow_max_rows terminal_title theme vim_mode_default whimsy",
+         "tui.effects" => "effort progress shimmer starfield title welcome",
+         "tui.keymap" => "agents approval chat composer editor global list pager vim_normal vim_operator vim_search
+@@ -353,3 +353,7 @@ pub(super) fn fields(path: &str) -> &'static str {
+         _ => "",
+     }
+ }
++
++#[cfg(test)]
++#[path = "extension_overrides_tests.rs"]
++mod extension_overrides_tests;
+-- 
+2.53.0
+

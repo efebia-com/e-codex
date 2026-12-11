@@ -1,4 +1,4 @@
-From 808788941b32469642e2a0abaf4af9468513cd2a Mon Sep 17 00:00:00 2001
+From 9146c51e8aac1985ff04e2687341bf907b5e7e1c Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 13:52:12 +0100
 Subject: [PATCH] Add app-server tests for MCP channel notifications
@@ -1164,10 +1164,10 @@ index 0000000000..01148c73e4
 +if __name__ == "__main__":
 +    main()
 diff --git a/codex-rs/app-server/tests/suite/v2/mod.rs b/codex-rs/app-server/tests/suite/v2/mod.rs
-index 1a650e6b4d..eb324eab00 100644
+index 2ef55bc84e..bc7303fd35 100644
 --- a/codex-rs/app-server/tests/suite/v2/mod.rs
 +++ b/codex-rs/app-server/tests/suite/v2/mod.rs
-@@ -90,6 +90,7 @@ mod luna_reserve;
+@@ -91,6 +91,7 @@ mod luna_reserve;
  mod marketplace_add;
  mod marketplace_remove;
  mod marketplace_upgrade;

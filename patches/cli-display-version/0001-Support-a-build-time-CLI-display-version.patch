@@ -1,4 +1,4 @@
-From db41267fef0939c5941510d86865a94fcefa6eb6 Mon Sep 17 00:00:00 2001
+From 8f91644defdfcfa3f43249a5c79ed5ca9bc356a9 Mon Sep 17 00:00:00 2001
 From: Codex distribution build <build@localhost>
 Date: Fri, 20 Nov 2026 14:20:36 +0100
 Subject: [PATCH] Support a build-time CLI display version
@@ -9,10 +9,12 @@ Subject: [PATCH] Support a build-time CLI display version
  codex-rs/tui/src/chatwidget.rs                            | 4 ++--
  codex-rs/tui/src/chatwidget/rendering_tests.rs            | 2 +-
  codex-rs/tui/src/chatwidget/status_surfaces.rs            | 2 +-
+ codex-rs/tui/src/chatwidget/status_view.rs                | 4 ++--
  codex-rs/tui/src/chatwidget/statusline_state.rs           | 4 ++--
  codex-rs/tui/src/chatwidget/tests/app_server.rs           | 2 +-
  codex-rs/tui/src/chatwidget/tests/history_replay.rs       | 2 +-
- codex-rs/tui/src/chatwidget/tests/slash_commands.rs       | 4 ++--
+ codex-rs/tui/src/chatwidget/tests/slash_commands.rs       | 2 +-
+ codex-rs/tui/src/chatwidget/tests/status_command_tests.rs | 5 +++--
  .../tui/src/chatwidget/tests/statusline_state_tests.rs    | 2 +-
  codex-rs/tui/src/history_cell/session.rs                  | 3 ++-
  codex-rs/tui/src/lib.rs                                   | 1 +
@@ -21,13 +23,13 @@ Subject: [PATCH] Support a build-time CLI display version
  codex-rs/tui/src/startup_draft_tests.rs                   | 8 ++++----
  codex-rs/tui/src/status/card.rs                           | 4 ++--
  codex-rs/tui/src/version.rs                               | 6 ++++++
- 17 files changed, 35 insertions(+), 25 deletions(-)
+ 19 files changed, 39 insertions(+), 28 deletions(-)
 
 diff --git a/codex-rs/cli/src/main.rs b/codex-rs/cli/src/main.rs
-index 37175416f9..de9519dc26 100644
+index 9e6de17097..8b942666c4 100644
 --- a/codex-rs/cli/src/main.rs
 +++ b/codex-rs/cli/src/main.rs
-@@ -118,7 +118,7 @@ use codex_terminal_detection::TerminalName;
+@@ -113,7 +113,7 @@ use codex_protocol::user_input::UserInput;
  #[derive(Debug, Parser)]
  #[clap(
      author,
@@ -37,18 +39,18 @@ index 37175416f9..de9519dc26 100644
      subcommand_negates_reqs = true,
      // The executable is sometimes invoked via a platform‑specific name like
 diff --git a/codex-rs/tui/src/app/history_ui.rs b/codex-rs/tui/src/app/history_ui.rs
-index 8228d9b8b7..b02a7abaf9 100644
+index 725751dc51..b32801e2d1 100644
 --- a/codex-rs/tui/src/app/history_ui.rs
 +++ b/codex-rs/tui/src/app/history_ui.rs
-@@ -6,6 +6,7 @@
- 
+@@ -7,6 +7,7 @@
+ use super::view_history::HistoryOutput;
+ use super::view_history::HistoryPrint;
  use super::*;
- use crate::terminal_hyperlinks::HyperlinkLine;
 +use crate::version::CODEX_DISPLAY_VERSION;
- use std::sync::Weak;
  
  const DESKTOP_THREAD_OPENED_MESSAGE: &str = "Opened this session in the Desktop app.";
-@@ -344,14 +345,15 @@ impl App {
+ 
+@@ -188,14 +189,15 @@ impl App {
      }
  
      pub(super) fn clear_ui_header_lines(&self, width: u16) -> Vec<Line<'static>> {
@@ -66,7 +68,7 @@ index 8228d9b8b7..b02a7abaf9 100644
          self.insert_history_cell(tui, Box::new(header));
      }
  
-@@ -362,7 +364,7 @@ impl App {
+@@ -206,7 +208,7 @@ impl App {
                      || cell.as_any().is::<history_cell::SessionHeaderHistoryCell>()
              }) {
                  let header: Arc<dyn HistoryCell> =
@@ -76,19 +78,19 @@ index 8228d9b8b7..b02a7abaf9 100644
              }
              tui.frame_requester().schedule_frame();
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 5a1f00c609..e8c7cabd7a 100644
+index 64eb57f80a..3352c2d752 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -76,7 +76,7 @@ use crate::terminal_title::set_terminal_title;
+@@ -78,7 +78,7 @@ use crate::terminal_title::set_terminal_title;
  use crate::text_formatting::proper_join;
  use crate::token_usage::TokenUsage;
  use crate::token_usage::TokenUsageInfo;
 -use crate::version::CODEX_CLI_VERSION;
 +use crate::version::CODEX_DISPLAY_VERSION;
+ use codex_app_server_client::CloudRecoverySignInChanged;
+ use codex_app_server_client::TypedRequestError;
  use codex_app_server_protocol::AddCreditsNudgeCreditType;
- use codex_app_server_protocol::AddCreditsNudgeEmailStatus;
- use codex_app_server_protocol::AppSummary;
-@@ -1586,7 +1586,7 @@ impl ChatWidget {
+@@ -1644,7 +1644,7 @@ impl ChatWidget {
                  DEFAULT_MODEL_DISPLAY_NAME.to_string(),
                  /*reasoning_effort*/ None,
                  config.cwd.to_path_buf(),
@@ -98,10 +100,10 @@ index 5a1f00c609..e8c7cabd7a 100644
              .with_yolo_mode(history_cell::is_yolo_mode(config)),
          )
 diff --git a/codex-rs/tui/src/chatwidget/rendering_tests.rs b/codex-rs/tui/src/chatwidget/rendering_tests.rs
-index e29f9c2d48..86b966c742 100644
+index 3231d92da8..6817d7c3e1 100644
 --- a/codex-rs/tui/src/chatwidget/rendering_tests.rs
 +++ b/codex-rs/tui/src/chatwidget/rendering_tests.rs
-@@ -396,7 +396,7 @@ async fn initial_session_header_starts_at_the_top_of_the_viewport() {
+@@ -397,7 +397,7 @@ async fn initial_session_header_starts_at_the_top_of_the_viewport() {
          })
          .collect::<Vec<_>>()
          .join("\n")
@@ -111,10 +113,10 @@ index e29f9c2d48..86b966c742 100644
      let cwd = widget.config.cwd.as_path().display().to_string();
  
 diff --git a/codex-rs/tui/src/chatwidget/status_surfaces.rs b/codex-rs/tui/src/chatwidget/status_surfaces.rs
-index 369a570db6..5ddbd79745 100644
+index 80bdcae69a..7bea5467fa 100644
 --- a/codex-rs/tui/src/chatwidget/status_surfaces.rs
 +++ b/codex-rs/tui/src/chatwidget/status_surfaces.rs
-@@ -816,7 +816,7 @@ impl ChatWidget {
+@@ -900,7 +900,7 @@ impl ChatWidget {
                  let label = limit_label_for_window(window.window_minutes, is_secondary);
                  self.status_line_limit_display(Some(window), &label)
              }
@@ -123,22 +125,44 @@ index 369a570db6..5ddbd79745 100644
              StatusLineItem::ContextWindowSize => self
                  .status_line_context_window_size()
                  .map(|cws| format!("{} window", format_tokens_compact(cws))),
+diff --git a/codex-rs/tui/src/chatwidget/status_view.rs b/codex-rs/tui/src/chatwidget/status_view.rs
+index 8f66d01e15..5b8ed53e9b 100644
+--- a/codex-rs/tui/src/chatwidget/status_view.rs
++++ b/codex-rs/tui/src/chatwidget/status_view.rs
+@@ -27,7 +27,7 @@ use crate::style::accent_color;
+ use crate::style::selection_style;
+ use crate::terminal_hyperlinks::HyperlinkLine;
+ use crate::terminal_hyperlinks::mark_buffer_hyperlinks;
+-use crate::version::CODEX_CLI_VERSION;
++use crate::version::CODEX_DISPLAY_VERSION;
+ use crossterm::event::KeyCode;
+ use crossterm::event::KeyEvent;
+ use crossterm::event::KeyEventKind;
+@@ -209,7 +209,7 @@ impl StatusView {
+         let title = Line::from(vec![">_ ".fg(accent_color()), "Session status".bold()]);
+         let row = Rect { height: 1, ..area };
+         let has_message = message.is_some();
+-        let info = message.unwrap_or_else(|| Line::from(format!("v{CODEX_CLI_VERSION}").dim()));
++        let info = message.unwrap_or_else(|| Line::from(format!("v{CODEX_DISPLAY_VERSION}").dim()));
+         if title.width() + 2 + info.width() <= usize::from(area.width) {
+             title.render(row, buf);
+             info.right_aligned().render(row, buf);
 diff --git a/codex-rs/tui/src/chatwidget/statusline_state.rs b/codex-rs/tui/src/chatwidget/statusline_state.rs
-index 22a73221bc..707fbf9388 100644
+index 2f11e15b28..01b1239e00 100644
 --- a/codex-rs/tui/src/chatwidget/statusline_state.rs
 +++ b/codex-rs/tui/src/chatwidget/statusline_state.rs
-@@ -8,7 +8,7 @@ use super::normalize_thread_name;
- use super::status_state::TerminalTitleStatusKind as TerminalTitleStatus;
- use super::status_surfaces::permissions_display;
+@@ -10,7 +10,7 @@ use super::status_surfaces::permissions_display;
+ use crate::app_server_session::AppServerSession;
  use crate::bottom_pane::StatusLineItem;
+ use crate::session_state::ConfirmedPermissions;
 -use crate::version::CODEX_CLI_VERSION;
 +use crate::version::CODEX_DISPLAY_VERSION;
  use codex_protocol::config_types::ApprovalsReviewer as ConfigReviewer;
  use codex_protocol::config_types::SERVICE_TIER_DEFAULT_REQUEST_VALUE;
  use codex_protocol::models::ManagedFileSystemPermissions as ManagedFileSystem;
-@@ -261,7 +261,7 @@ impl ChatWidget {
-         let permissions = &self.config.permissions;
-         let selected_model = self.current_model();
+@@ -307,7 +307,7 @@ impl ChatWidget {
+                 )
+                 || tier_display_name.is_some());
          let app = StatuslineStateApp {
 -            cli_version: CODEX_CLI_VERSION,
 +            cli_version: CODEX_DISPLAY_VERSION,
@@ -146,10 +170,10 @@ index 22a73221bc..707fbf9388 100644
          };
          let config = StatuslineStateConfig {
 diff --git a/codex-rs/tui/src/chatwidget/tests/app_server.rs b/codex-rs/tui/src/chatwidget/tests/app_server.rs
-index ef630411bb..3bc758c072 100644
+index 406d456b6a..dda2f6e0d9 100644
 --- a/codex-rs/tui/src/chatwidget/tests/app_server.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/app_server.rs
-@@ -102,7 +102,7 @@ async fn session_header_uses_catalog_display_name_without_changing_model() {
+@@ -113,7 +113,7 @@ async fn session_header_uses_catalog_display_name_without_changing_model() {
              .iter()
              .map(|lines| lines_to_single_string(lines))
              .collect::<String>()
@@ -159,10 +183,10 @@ index ef630411bb..3bc758c072 100644
          assert_chatwidget_snapshot!(format!("catalog_model_session_header_{name}"), rendered);
          assert_eq!(chat.current_model(), slug);
 diff --git a/codex-rs/tui/src/chatwidget/tests/history_replay.rs b/codex-rs/tui/src/chatwidget/tests/history_replay.rs
-index 9f00ad7c63..83850f0092 100644
+index fd2f5fef84..374b549444 100644
 --- a/codex-rs/tui/src/chatwidget/tests/history_replay.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/history_replay.rs
-@@ -120,7 +120,7 @@ async fn resumed_initial_messages_render_history() {
+@@ -121,7 +121,7 @@ async fn resumed_initial_messages_render_history() {
          .map(ToString::to_string)
          .collect::<Vec<_>>()
          .join("\n")
@@ -172,27 +196,41 @@ index 9f00ad7c63..83850f0092 100644
              &test_path_display("/home/user/project"),
              "/home/user/project",
 diff --git a/codex-rs/tui/src/chatwidget/tests/slash_commands.rs b/codex-rs/tui/src/chatwidget/tests/slash_commands.rs
-index fb8b5c2ff1..6936c88076 100644
+index 87336d1d52..d7ae2ec2fc 100644
 --- a/codex-rs/tui/src/chatwidget/tests/slash_commands.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/slash_commands.rs
-@@ -1876,7 +1876,7 @@ async fn slash_copy_picker_copies_status_fields_and_preserves_source_after_copyi
-         "slash_copy_picker_status_fields",
-         render_bottom_popup(&chat, /*width*/ 100)
-             .replace(&directory, "[[workspace]]")
--            .replace(crate::version::CODEX_CLI_VERSION, "VERSION"),
-+            .replace(crate::version::CODEX_DISPLAY_VERSION, "VERSION"),
-     );
-     chat.handle_key_event(KeyEvent::new(KeyCode::Enter, KeyModifiers::NONE));
-     let (whole_status, label) = next_copy_selection(&mut rx);
-@@ -1885,7 +1885,7 @@ async fn slash_copy_picker_copies_status_fields_and_preserves_source_after_copyi
+@@ -1914,7 +1914,7 @@ async fn status_copies_the_open_report_from_any_tab() {
          "slash_copy_whole_status",
          whole_status
              .replace(&directory, "[[workspace]]")
 -            .replace(crate::version::CODEX_CLI_VERSION, "VERSION"),
 +            .replace(crate::version::CODEX_DISPLAY_VERSION, "VERSION"),
      );
-     let expected = [
-         ("Whole status", whole_status.as_str()),
+     chat.handle_key_event(KeyCode::Down.into());
+     chat.handle_key_event(KeyCode::Enter.into());
+diff --git a/codex-rs/tui/src/chatwidget/tests/status_command_tests.rs b/codex-rs/tui/src/chatwidget/tests/status_command_tests.rs
+index de9dbf2c8e..4160b6e00a 100644
+--- a/codex-rs/tui/src/chatwidget/tests/status_command_tests.rs
++++ b/codex-rs/tui/src/chatwidget/tests/status_command_tests.rs
+@@ -606,7 +606,8 @@ async fn status_modal_selects_and_copies_fields_through_an_active_turn() {
+     chat.dispatch_command(SlashCommand::Status);
+     let render = |chat: &ChatWidget, width| {
+         normalize_snapshot_paths(
+-            render_bottom_popup(chat, width).replace(crate::version::CODEX_CLI_VERSION, "VERSION"),
++            render_bottom_popup(chat, width)
++                .replace(crate::version::CODEX_DISPLAY_VERSION, "VERSION"),
+         )
+     };
+     let open = render(&chat, 80);
+@@ -732,7 +733,7 @@ async fn status_modal_fits_the_tallest_tab_and_scrolls_only_in_a_short_pane() {
+     assert_chatwidget_snapshot!(
+         "status_modal_scrolled_narrow",
+         format!("Overview\n{overview}\n\nSession\n{tall}\n\nShort, top\n{top}\n\nPage down\n{middle}\n\nEnd\n{bottom}")
+-            .replace(crate::version::CODEX_CLI_VERSION, "VERSION")
++            .replace(crate::version::CODEX_DISPLAY_VERSION, "VERSION")
+     );
+     assert!(render_bottom_popup(&chat, /*width*/ 80).contains("› Collaboration mode"));
+     assert_eq!(short(&chat), bottom);
 diff --git a/codex-rs/tui/src/chatwidget/tests/statusline_state_tests.rs b/codex-rs/tui/src/chatwidget/tests/statusline_state_tests.rs
 index 46752ff475..1e8db06880 100644
 --- a/codex-rs/tui/src/chatwidget/tests/statusline_state_tests.rs
@@ -228,10 +266,10 @@ index ac64947c8c..d887d20e08 100644
      .with_yolo_mode(has_yolo_permissions(
          session.approval_policy,
 diff --git a/codex-rs/tui/src/lib.rs b/codex-rs/tui/src/lib.rs
-index 884b4ab6b5..eb12dcff31 100644
+index 3210549b4e..db42937b18 100644
 --- a/codex-rs/tui/src/lib.rs
 +++ b/codex-rs/tui/src/lib.rs
-@@ -279,6 +279,7 @@ mod updates;
+@@ -286,6 +286,7 @@ mod updates;
  mod updates_cache;
  mod user_prompt;
  mod version;
@@ -240,7 +278,7 @@ index 884b4ab6b5..eb12dcff31 100644
  mod width;
  mod windows_sandbox;
 diff --git a/codex-rs/tui/src/startup_draft.rs b/codex-rs/tui/src/startup_draft.rs
-index 49244cc7ec..da9e9d5ada 100644
+index d5102e0e7f..7cc4466a8d 100644
 --- a/codex-rs/tui/src/startup_draft.rs
 +++ b/codex-rs/tui/src/startup_draft.rs
 @@ -41,7 +41,7 @@ use crate::tui;
@@ -252,7 +290,7 @@ index 49244cc7ec..da9e9d5ada 100644
  
  const STARTUP_EVENT_BATCH_SIZE: usize = 64;
  const STARTUP_PASTE_NEWLINE_TIMEOUT: Duration = Duration::from_millis(120);
-@@ -579,7 +579,7 @@ fn startup_session_header(cwd: Option<&Path>) -> Box<dyn HistoryCell> {
+@@ -593,7 +593,7 @@ fn startup_session_header(cwd: Option<&Path>) -> Box<dyn HistoryCell> {
          "loading".to_string(),
          /*reasoning_effort*/ None,
          cwd.map_or_else(|| PathBuf::from("loading"), Path::to_path_buf),
@@ -275,10 +313,10 @@ index fa8a2e1295..67513c6309 100644
  }
  
 diff --git a/codex-rs/tui/src/startup_draft_tests.rs b/codex-rs/tui/src/startup_draft_tests.rs
-index 64d2928b17..b389da9bfc 100644
+index 2cc354978a..812677a2d4 100644
 --- a/codex-rs/tui/src/startup_draft_tests.rs
 +++ b/codex-rs/tui/src/startup_draft_tests.rs
-@@ -249,7 +249,7 @@ fn startup_draft_renders_full_empty_and_multiline_composer_frames() {
+@@ -250,7 +250,7 @@ fn startup_draft_renders_full_empty_and_multiline_composer_frames() {
              })
              .collect::<Vec<_>>()
              .join("\n")
@@ -287,7 +325,7 @@ index 64d2928b17..b389da9bfc 100644
  
          assert!(
              cursor.1 >= pump.header.desired_height(width),
-@@ -314,7 +314,7 @@ fn terminal_app_ssh_fallback_renders_inline_startup() {
+@@ -315,7 +315,7 @@ fn terminal_app_ssh_fallback_renders_inline_startup() {
          "terminal_app_ssh_startup",
          frames
              .join("\n---\n")
@@ -296,7 +334,7 @@ index 64d2928b17..b389da9bfc 100644
      );
  }
  
-@@ -343,7 +343,7 @@ async fn startup_draft_clears_loading_status_when_starting_fresh() {
+@@ -344,7 +344,7 @@ async fn startup_draft_clears_loading_status_when_starting_fresh() {
              })
              .collect::<Vec<_>>()
              .join("\n")
@@ -305,7 +343,7 @@ index 64d2928b17..b389da9bfc 100644
      };
  
      for (label, initial_screen, session_action) in [
-@@ -955,7 +955,7 @@ async fn startup_draft_waits_for_onboarding_before_accepting_input() {
+@@ -1009,7 +1009,7 @@ async fn startup_draft_waits_for_onboarding_before_accepting_input() {
          })
          .collect::<Vec<_>>()
          .join("\n")
@@ -315,10 +353,10 @@ index 64d2928b17..b389da9bfc 100644
      frames.push_str(&format!("\n---\nafter onboarding:\n{visible_frame}"));
      insta::assert_snapshot!("startup_draft_onboarding_transition", frames);
 diff --git a/codex-rs/tui/src/status/card.rs b/codex-rs/tui/src/status/card.rs
-index 706eeb89ae..31a742f5b6 100644
+index c87bb4b4dc..d13c67599f 100644
 --- a/codex-rs/tui/src/status/card.rs
 +++ b/codex-rs/tui/src/status/card.rs
-@@ -7,7 +7,7 @@ use crate::line_truncation::line_width;
+@@ -4,7 +4,7 @@ use crate::session_state::ConfirmedPermissions;
  use crate::style::accent_color;
  use crate::token_usage::TokenUsage;
  use crate::token_usage::TokenUsageInfo;
@@ -327,15 +365,15 @@ index 706eeb89ae..31a742f5b6 100644
  use chrono::DateTime;
  use chrono::Local;
  use codex_app_server_protocol::AskForApproval;
-@@ -908,7 +908,7 @@ impl StatusHistoryCell {
-             ""
-         };
-         let mut title = vec![indent.into()];
--        title.extend(crate::history_cell::codex_title(CODEX_CLI_VERSION));
-+        title.extend(crate::history_cell::codex_title(CODEX_DISPLAY_VERSION));
-         let mut rendered = word_wrap_lines(
-             [Line::from(title)],
-             RtOptions::new(available_width).subsequent_indent(indent.into()),
+@@ -916,7 +916,7 @@ impl StatusReport {
+         let mut rendered = Vec::new();
+         if !tabbed {
+             let mut title = vec![indent.into()];
+-            title.extend(crate::history_cell::codex_title(CODEX_CLI_VERSION));
++            title.extend(crate::history_cell::codex_title(CODEX_DISPLAY_VERSION));
+             rendered = word_wrap_lines(
+                 [Line::from(title)],
+                 RtOptions::new(available_width).subsequent_indent(indent.into()),
 diff --git a/codex-rs/tui/src/version.rs b/codex-rs/tui/src/version.rs
 index 8c8d108dc6..5a50a4753d 100644
 --- a/codex-rs/tui/src/version.rs

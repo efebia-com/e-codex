@@ -1,102 +1,27 @@
-From 98a872ae363c72846939bdf81de20307c4d6f04c Mon Sep 17 00:00:00 2001
+From dc2ae12348fc7365c1c59bdfaedd9debf8cb9a5c Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Sat, 21 Nov 2026 21:03:49 +0100
 Subject: [PATCH 1/2] config: add a compact status line style
 
 ---
- codex-rs/config/src/types.rs               | 13 ++++++++++++
- codex-rs/core/config.schema.json           | 17 ++++++++++++++++
- codex-rs/core/src/config/config_tests.rs   | 23 ++++++++++++++++++++++
+ codex-rs/config/src/tui_config_tests.rs    | 21 +++++++++++++++++++++
+ codex-rs/config/src/types.rs               | 13 +++++++++++++
+ codex-rs/core/config.schema.json           | 17 +++++++++++++++++
  codex-rs/core/src/config/mod.rs            |  8 ++++++++
  codex-rs/thread-manager-sample/src/main.rs |  1 +
- codex-rs/tui/src/local_settings.rs         |  1 +
- 6 files changed, 63 insertions(+)
+ 5 files changed, 60 insertions(+)
 
-diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
-index 143ec26394..388bcb8c59 100644
---- a/codex-rs/config/src/types.rs
-+++ b/codex-rs/config/src/types.rs
-@@ -915,6 +915,15 @@ pub enum BuiltinStatusLine {
-     Default,
- }
- 
-+/// Presentation of the built-in status line.
-+#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default, JsonSchema)]
-+#[serde(rename_all = "kebab-case")]
-+pub enum StatusLineStyle {
-+    #[default]
-+    Default,
-+    Compact,
-+}
-+
- /// Collection of settings that are specific to the TUI.
- #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, JsonSchema)]
- #[schemars(deny_unknown_fields)]
-@@ -1035,6 +1044,10 @@ pub struct Tui {
-     /// Local status line selection. Set to "default" for built-in items or specify an MCP server and tool.
-     pub status_line_provider: Option<Box<StatusLineSelection>>,
- 
-+    /// Presentation of the built-in status line. Set to "compact" for a compact layout.
-+    #[serde(default)]
-+    pub status_line_style: StatusLineStyle,
-+
-     /// Color status line items with colors derived from the active syntax theme.
-     /// Defaults to `true`.
-     #[serde(default = "default_true")]
-diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 289e3fc14e..2289dff448 100644
---- a/codex-rs/core/config.schema.json
-+++ b/codex-rs/core/config.schema.json
-@@ -5268,6 +5268,14 @@
-       ],
-       "description": "An explicit default overrides an MCP provider from a lower configuration layer."
-     },
-+    "StatusLineStyle": {
-+      "description": "Presentation of the built-in status line.",
-+      "enum": [
-+        "default",
-+        "compact"
-+      ],
-+      "type": "string"
-+    },
-     "ThreadStoreToml": {
-       "oneOf": [
-         {
-@@ -5956,6 +5964,15 @@
-           ],
-           "description": "Local status line selection. Set to \"default\" for built-in items or specify an MCP server and tool."
-         },
-+        "status_line_style": {
-+          "allOf": [
-+            {
-+              "$ref": "#/definitions/StatusLineStyle"
-+            }
-+          ],
-+          "default": "default",
-+          "description": "Presentation of the built-in status line. Set to \"compact\" for a compact layout."
-+        },
-         "status_line_use_colors": {
-           "default": true,
-           "description": "Color status line items with colors derived from the active syntax theme. Defaults to `true`.",
-diff --git a/codex-rs/core/src/config/config_tests.rs b/codex-rs/core/src/config/config_tests.rs
-index 0cdaf8ebb9..7a780eb220 100644
---- a/codex-rs/core/src/config/config_tests.rs
-+++ b/codex-rs/core/src/config/config_tests.rs
-@@ -1486,6 +1486,7 @@ fn config_toml_deserializes_model_availability_nux() {
-             status_line: None,
-             status_line_provider: None,
-             status_line_use_colors: true,
-+            status_line_style: codex_config::types::StatusLineStyle::Default,
-             status_line_file: None,
-             terminal_title: None,
-             theme: None,
-@@ -1523,6 +1524,27 @@ status_line_use_colors = false
+diff --git a/codex-rs/config/src/tui_config_tests.rs b/codex-rs/config/src/tui_config_tests.rs
+index 4132cb7ff9..a8256d7cef 100644
+--- a/codex-rs/config/src/tui_config_tests.rs
++++ b/codex-rs/config/src/tui_config_tests.rs
+@@ -52,6 +52,27 @@ status_line_use_colors = false
      );
  }
  
 +#[test]
 +fn config_toml_deserializes_status_line_style() {
-+    use codex_config::types::StatusLineStyle;
++    use crate::types::StatusLineStyle;
 +
 +    for (source, expected) in [
 +        ("[tui]", StatusLineStyle::Default),
@@ -118,19 +43,77 @@ index 0cdaf8ebb9..7a780eb220 100644
  #[test]
  fn config_toml_deserializes_terminal_resize_reflow_config() {
      let toml = r#"
-@@ -4834,6 +4856,7 @@ fn tui_config_missing_notifications_field_defaults_to_enabled() {
-             status_line: None,
-             status_line_provider: None,
-             status_line_use_colors: true,
-+            status_line_style: codex_config::types::StatusLineStyle::Default,
-             status_line_file: None,
-             terminal_title: None,
-             theme: None,
+diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
+index 1c044d921d..90c0fe4ad1 100644
+--- a/codex-rs/config/src/types.rs
++++ b/codex-rs/config/src/types.rs
+@@ -949,6 +949,15 @@ where
+     Ok(width)
+ }
+ 
++/// Presentation of the built-in status line.
++#[derive(Serialize, Deserialize, Debug, Clone, Copy, PartialEq, Eq, Default, JsonSchema)]
++#[serde(rename_all = "kebab-case")]
++pub enum StatusLineStyle {
++    #[default]
++    Default,
++    Compact,
++}
++
+ /// Collection of settings that are specific to the TUI.
+ #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, JsonSchema)]
+ #[schemars(deny_unknown_fields)]
+@@ -1080,6 +1089,10 @@ pub struct Tui {
+     /// Local status line selection. Set to "default" for built-in items or specify an MCP server and tool.
+     pub status_line_provider: Option<Box<StatusLineSelection>>,
+ 
++    /// Presentation of the built-in status line. Set to "compact" for a compact layout.
++    #[serde(default)]
++    pub status_line_style: StatusLineStyle,
++
+     /// Color status line items with colors derived from the active syntax theme.
+     /// Defaults to `true`.
+     #[serde(default = "default_true")]
+diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
+index 946e7ffe7a..bff4c74528 100644
+--- a/codex-rs/core/config.schema.json
++++ b/codex-rs/core/config.schema.json
+@@ -5426,6 +5426,14 @@
+       ],
+       "description": "An explicit default overrides an MCP provider from a lower configuration layer."
+     },
++    "StatusLineStyle": {
++      "description": "Presentation of the built-in status line.",
++      "enum": [
++        "default",
++        "compact"
++      ],
++      "type": "string"
++    },
+     "ThreadStoreToml": {
+       "oneOf": [
+         {
+@@ -6138,6 +6146,15 @@
+           ],
+           "description": "Local status line selection. Set to \"default\" for built-in items or specify an MCP server and tool."
+         },
++        "status_line_style": {
++          "allOf": [
++            {
++              "$ref": "#/definitions/StatusLineStyle"
++            }
++          ],
++          "default": "default",
++          "description": "Presentation of the built-in status line. Set to \"compact\" for a compact layout."
++        },
+         "status_line_use_colors": {
+           "default": true,
+           "description": "Color status line items with colors derived from the active syntax theme. Defaults to `true`.",
 diff --git a/codex-rs/core/src/config/mod.rs b/codex-rs/core/src/config/mod.rs
-index 15c0ac66b8..bfc9d46b2a 100644
+index 95f8354fe3..455a8c8bb1 100644
 --- a/codex-rs/core/src/config/mod.rs
 +++ b/codex-rs/core/src/config/mod.rs
-@@ -57,6 +57,7 @@ use codex_config::types::QuickDial;
+@@ -58,6 +58,7 @@ use codex_config::types::QuickDial;
  use codex_config::types::ResumeCwdMode;
  use codex_config::types::SessionPickerViewMode;
  use codex_config::types::StatusLineSelection;
@@ -138,7 +121,7 @@ index 15c0ac66b8..bfc9d46b2a 100644
  use codex_config::types::ToolSuggestConfig;
  use codex_config::types::ToolSuggestDisabledTool;
  use codex_config::types::ToolSuggestDiscoverable;
-@@ -908,6 +909,8 @@ pub struct Config {
+@@ -914,6 +915,8 @@ pub struct Config {
      /// Whether to color status line items with colors from the active syntax theme.
      pub tui_status_line_use_colors: bool,
  
@@ -147,7 +130,7 @@ index 15c0ac66b8..bfc9d46b2a 100644
      /// JSON file providing externally written `file:<key>` status line items.
      pub tui_status_line_file: Option<AbsolutePathBuf>,
  
-@@ -5091,6 +5094,11 @@ impl Config {
+@@ -5159,6 +5162,11 @@ impl Config {
                  .as_ref()
                  .map(|t| t.status_line_use_colors)
                  .unwrap_or(true),
@@ -160,7 +143,7 @@ index 15c0ac66b8..bfc9d46b2a 100644
              tui_terminal_title: cfg.tui.as_ref().and_then(|t| t.terminal_title.clone()),
              tui_theme: cfg.tui.as_ref().and_then(|t| t.theme.clone()),
 diff --git a/codex-rs/thread-manager-sample/src/main.rs b/codex-rs/thread-manager-sample/src/main.rs
-index 2b986e5625..57736d0a02 100644
+index 8562900c06..419bf7f880 100644
 --- a/codex-rs/thread-manager-sample/src/main.rs
 +++ b/codex-rs/thread-manager-sample/src/main.rs
 @@ -315,6 +315,7 @@ async fn new_config(
@@ -171,18 +154,6 @@ index 2b986e5625..57736d0a02 100644
          tui_status_line_file: None,
          tui_terminal_title: None,
          tui_theme: None,
-diff --git a/codex-rs/tui/src/local_settings.rs b/codex-rs/tui/src/local_settings.rs
-index f28aa51da6..0c4e3686d0 100644
---- a/codex-rs/tui/src/local_settings.rs
-+++ b/codex-rs/tui/src/local_settings.rs
-@@ -87,6 +87,7 @@ impl LocalSettings {
-                 status_line: config.tui_status_line.clone(),
-                 status_line_provider: config.tui_status_line_provider.clone(),
-                 status_line_use_colors: config.tui_status_line_use_colors,
-+                status_line_style: config.tui_status_line_style,
-                 status_line_file: config.tui_status_line_file.clone(),
-                 terminal_title: config.tui_terminal_title.clone(),
-                 theme: config.tui_theme.clone(),
 -- 
 2.53.0
 

@@ -1,4 +1,4 @@
-From 807da83a9cf62bbff8ecaa74c4d4532006b70852 Mon Sep 17 00:00:00 2001
+From 8981ead1a6fc80ff15b4bbbb63ce9ec0a60b4e0f Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Wed, 18 Nov 2026 12:18:32 +0100
 Subject: [PATCH 1/2] process-status-file: a status file for each interactive
@@ -33,10 +33,10 @@ Codex.
  create mode 100644 codex-rs/process-status-file/src/tests.rs
 
 diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
-index e1a4967609..1a71fb6d46 100644
+index d751a3be47..9ea624f916 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
-@@ -104,6 +104,7 @@ members = [
+@@ -102,6 +102,7 @@ members = [
      "network-proxy",
      "ollama",
      "process-hardening",
@@ -44,8 +44,8 @@ index e1a4967609..1a71fb6d46 100644
      "realtime-webrtc",
      "voice-host",
      "protocol",
-@@ -293,6 +294,7 @@ codex-otel-trace-websocket = { path = "otel-trace-websocket" }
- codex-plugin = { path = "plugin" }
+@@ -296,6 +297,7 @@ codex-plugin = { path = "plugin" }
+ codex-plugin-archive-verification = { path = "plugin-archive-verification" }
  codex-model-provider = { path = "model-provider" }
  codex-process-hardening = { path = "process-hardening" }
 +codex-process-status-file = { path = "process-status-file" }
