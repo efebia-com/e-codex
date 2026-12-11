@@ -139,10 +139,7 @@ package's `DISTRIBUTION` file.
 ## How releases are made
 
 Every 30 minutes the [`release`](.github/workflows/release.yml) workflow on
-GitHub Actions checks upstream, or a build machine runs
-[`scripts/release-scheduled.sh`](scripts/release-scheduled.sh) (see below)
-instead: only one of the two is scheduled at a time.
-When upstream has a stable release (`rust-vX.Y.Z`, not a prerelease) that is
+GitHub Actions checks upstream. When upstream has a stable release (`rust-vX.Y.Z`, not a prerelease) that is
 not published here yet, it:
 
 1. applies the patch series to the upstream tag; a conflict stops the run
@@ -189,14 +186,6 @@ need several GB of memory each. It never uses sudo: the musl toolchain that the
 workflow installs with apt is taken from the system or set up under
 `.work/release-local/cache/tools` (Debian or Ubuntu). The header of the script
 lists every option and requirement.
-
-[`scripts/release-scheduled.sh`](scripts/release-scheduled.sh) is the scheduled
-run, for a timer every 30 minutes in such a clone (a systemd timer, for
-example), in place of the schedule of `release.yml`. It checks for an
-unpublished upstream release with no open `release-failure` issue; when there
-is one, it waits for the lock, brings the clone to the tip of `main` and runs
-`release-local.sh`, with the log under `.work/release-local/logs`. A failed run
-opens or updates the `release-failure` issue with the end of that log.
 
 ## Build locally
 
