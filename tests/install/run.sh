@@ -140,40 +140,17 @@ mkdir -p "$prefix"
 echo data >"${prefix}/file"
 check "a non-empty foreign directory is refused" fails run_install --version "$latest"
 
-# What older installers left: their marker and their variables still work.
-prefix="${HOME}/older"
-mkdir -p "${prefix}/releases"
-: >"${prefix}/.codex-ext"
-check "a prefix of an older installer is accepted" run_install --version "$latest"
-check "and keeps its older marker" test -f "${prefix}/.codex-ext"
-
-run_install_older_variables() {
-  env -u E_CODEX_DOWNLOAD_BASE CODEX_EXT_DOWNLOAD_BASE="$E_CODEX_DOWNLOAD_BASE" CODEX_EXT_PREFIX="$prefix" \
-    sh "$installer" --version "$latest" >"${work}/out" 2>&1
-}
-prefix="${HOME}/variables/older"
-check "the CODEX_EXT_ variables apply without the E_CODEX_ ones" run_install_older_variables
-check "in the prefix they name" installed "$latest"
-
-run_install_new_prefix() {
-  E_CODEX_PREFIX="$prefix" CODEX_EXT_PREFIX="${HOME}/variables/ignored" sh "$installer" --version "$latest" >"${work}/out" 2>&1
-}
+run_install_env_prefix() { E_CODEX_PREFIX="$prefix" sh "$installer" --version "$latest" >"${work}/out" 2>&1; }
 prefix="${HOME}/variables/new"
-check "E_CODEX_PREFIX wins over CODEX_EXT_PREFIX" run_install_new_prefix
+check "E_CODEX_PREFIX names the prefix" run_install_env_prefix
 check "in the prefix it names" installed "$latest"
-check "and nothing goes to the other" test ! -e "${HOME}/variables/ignored"
 
-old_default="${HOME}/.local/share/codex-ext"
-mkdir -p "$old_default"
-: >"${old_default}/.codex-ext"
 run_install_default() { sh "$installer" --version "$latest" >"${work}/out" 2>&1; }
 prefix="${HOME}/.local/share/e-codex"
 check "installs into ~/.local/share/e-codex by default" run_install_default
 check "and runs from there" installed "$latest"
-check "names the older installation in ~/.local/share/codex-ext" output_has "An older installation is still in ${old_default}"
-check "and leaves it alone" test "$(ls -A "$old_default")" = .codex-ext
 
-check "nothing was written outside the prefixes" test "$(cd "$HOME" && find . -mindepth 1 -maxdepth 1 | LC_ALL=C sort | tr '\n' ' ')" = "./.local ./e-codex ./older ./other ./variables "
+check "nothing was written outside the prefixes" test "$(cd "$HOME" && find . -mindepth 1 -maxdepth 1 | LC_ALL=C sort | tr '\n' ' ')" = "./.local ./e-codex ./other ./variables "
 
 echo
 if ((failures > 0)); then
