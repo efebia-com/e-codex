@@ -1,4 +1,4 @@
-From 8981ead1a6fc80ff15b4bbbb63ce9ec0a60b4e0f Mon Sep 17 00:00:00 2001
+From b733b919eed87aceeb5f579c987ea6a446556ce3 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Wed, 18 Nov 2026 12:18:32 +0100
 Subject: [PATCH 1/2] process-status-file: a status file for each interactive
@@ -33,7 +33,7 @@ Codex.
  create mode 100644 codex-rs/process-status-file/src/tests.rs
 
 diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
-index d751a3be47..9ea624f916 100644
+index fa24eaaedb..ab51227dec 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
 @@ -102,6 +102,7 @@ members = [

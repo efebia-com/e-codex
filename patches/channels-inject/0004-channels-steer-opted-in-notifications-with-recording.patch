@@ -1,4 +1,4 @@
-From 7246439ce366f871c2863b522fbb94b3e36c45c5 Mon Sep 17 00:00:00 2001
+From d33093c2ae00d041c9d7283d0fea8c743d8814c0 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:49:41 +0100
 Subject: [PATCH 4/7] channels: steer opted-in notifications with recording

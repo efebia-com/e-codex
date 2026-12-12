@@ -1,4 +1,4 @@
-From 1c119ce3cdd4a4624b614ae5470cfa50d9c003bf Mon Sep 17 00:00:00 2001
+From 08960f8a1137645ee6f43c0241d3b87c5ccfa107 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:42:15 +0100
 Subject: [PATCH 1/7] config: accept per-server channel_during_turn opt-in

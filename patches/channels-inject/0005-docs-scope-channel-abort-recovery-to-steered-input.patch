@@ -1,4 +1,4 @@
-From 38702e3a6733c00e68a2b7e51b54ebde05236532 Mon Sep 17 00:00:00 2001
+From 3cbc666923c39e816640bc0b85680b8de2df1e02 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:55:33 +0100
 Subject: [PATCH 5/7] docs: scope channel abort recovery to steered input

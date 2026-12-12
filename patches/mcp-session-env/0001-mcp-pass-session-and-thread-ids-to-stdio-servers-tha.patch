@@ -1,4 +1,4 @@
-From 8aaa625c555d6c115a5c0668ffc14d8eb81f1db2 Mon Sep 17 00:00:00 2001
+From 193383915ef4022e9d71f20b901e912d3d779331 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:54:13 +0100
 Subject: [PATCH 1/2] mcp: pass session and thread ids to stdio servers that

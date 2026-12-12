@@ -1,4 +1,4 @@
-From 6569213dc31b805bc05cc8fa37821b1f170db300 Mon Sep 17 00:00:00 2001
+From 05215d81e2174bd167e78908e4f255694ef067a2 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 12:00:19 +0100
 Subject: [PATCH 6/7] rmcp-client: initialize non-exhaustive test capabilities

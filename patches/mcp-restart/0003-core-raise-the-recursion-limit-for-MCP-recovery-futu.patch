@@ -1,4 +1,4 @@
-From 43ef0c7339d8fe56da7060634a77efd3629ee084 Mon Sep 17 00:00:00 2001
+From 974739ce58bdb46d80de6f5d592876047bd4ad3d Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 14:15:35 +0100
 Subject: [PATCH 3/3] core: raise the recursion limit for MCP recovery futures

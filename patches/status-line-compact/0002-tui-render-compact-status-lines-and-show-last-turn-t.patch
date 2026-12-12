@@ -1,4 +1,4 @@
-From ed52e249528bfc944b2916cd346b3b8a0836ebcd Mon Sep 17 00:00:00 2001
+From 8db59ec3714c787cebe8d71a0b7038939117390c Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Sat, 21 Nov 2026 21:10:14 +0100
 Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
