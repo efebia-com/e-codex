@@ -13,26 +13,19 @@
 # Nothing outside the prefix is touched: not other Codex installations, not
 # ~/.codex, not shell profiles. Add <prefix>/bin to PATH yourself.
 #
-# Older installers used ~/.local/share/codex-ext and CODEX_EXT_PREFIX,
-# CODEX_EXT_REPO and CODEX_EXT_DOWNLOAD_BASE. Their installations keep updating
-# where they are, and the old variables still apply when the E_CODEX_ ones are
-# not set.
-#
 # Releases are published for Linux x86_64 only; on any other platform the
 # installer stops before it writes anything.
 
 set -eu
 
-REPO="${E_CODEX_REPO:-${CODEX_EXT_REPO:-efebia-com/e-codex}}"
+REPO="${E_CODEX_REPO:-efebia-com/e-codex}"
 DEFAULT_PREFIX="${HOME}/.local/share/e-codex"
-# Where older installers put it: only named, never touched.
-OLD_DEFAULT_PREFIX="${HOME}/.local/share/codex-ext"
-PREFIX="${E_CODEX_PREFIX:-${CODEX_EXT_PREFIX:-${DEFAULT_PREFIX}}}"
+PREFIX="${E_CODEX_PREFIX:-${DEFAULT_PREFIX}}"
 VERSION="latest"
 CHECK_ONLY=false
 KEEP=2
 # Base URL of the release downloads; overridable to test against a local mirror.
-DOWNLOAD_BASE="${E_CODEX_DOWNLOAD_BASE:-${CODEX_EXT_DOWNLOAD_BASE:-https://github.com/${REPO}/releases}}"
+DOWNLOAD_BASE="${E_CODEX_DOWNLOAD_BASE:-https://github.com/${REPO}/releases}"
 
 usage() {
   cat <<EOF
@@ -98,8 +91,7 @@ check_prefix() {
     "$codex_home"/*)
       die "the prefix must not be inside ${codex_home}: Codex would treat it as its own standalone install" ;;
   esac
-  # .codex-ext marks a prefix of an older installer.
-  if [ -d "$PREFIX" ] && [ ! -f "$PREFIX/.e-codex" ] && [ ! -f "$PREFIX/.codex-ext" ] &&
+  if [ -d "$PREFIX" ] && [ ! -f "$PREFIX/.e-codex" ] &&
     [ -n "$(ls -A "$PREFIX" 2>/dev/null)" ]; then
     die "$PREFIX exists, is not empty and was not created by this installer"
   fi
@@ -205,9 +197,6 @@ case ":${PATH}:" in
   *":${PREFIX}/bin:"*) ;;
   *) say "Add it to your PATH, for example: export PATH=\"${PREFIX}/bin:\$PATH\"" ;;
 esac
-if [ "$PREFIX" = "$DEFAULT_PREFIX" ] && [ -f "$OLD_DEFAULT_PREFIX/.codex-ext" ]; then
-  say "An older installation is still in ${OLD_DEFAULT_PREFIX}: once no Codex runs from it, take it off PATH and remove it."
-fi
 say "If you use the TUI's background server, pin it to this release (it restarts it):"
 say "  ${PREFIX}/bin/codex app-server daemon start"
 say "  ${PREFIX}/bin/codex app-server daemon update --from-cli --yes"
