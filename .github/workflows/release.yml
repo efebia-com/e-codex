@@ -168,6 +168,8 @@ jobs:
           if systemctl is-active --quiet systemd-oomd; then sudo systemctl stop systemd-oomd; fi
           free -m
       - name: Run extension tests
+        # A stuck build or test ends the step while the runner can still send the log.
+        timeout-minutes: 90
         env:
           # Two rustc processes and two test threads at a time keep the job within memory.
           CARGO_BUILD_JOBS: "2"
@@ -175,10 +177,25 @@ jobs:
           # No debug info in the test binaries: less memory and faster links.
           CARGO_PROFILE_DEV_DEBUG: "none"
         run: |
+          # The build and the tests get their own memory cgroup, 2 GB below the machine's
+          # memory. When they need more (two of the largest test crates compiling at once
+          # take most of the 16 GB), the kernel swaps their pages and not the runner's:
+          # with the runner's pages in swap the machine stopped answering, and the job was
+          # lost with its log.
+          cgroup=/sys/fs/cgroup/extension-tests
+          grep -qw memory /sys/fs/cgroup/cgroup.subtree_control ||
+            echo +memory | sudo tee /sys/fs/cgroup/cgroup.subtree_control >/dev/null
+          sudo mkdir -p "$cgroup"
+          echo $(( $(awk '/^MemTotal:/ { print $2 }' /proc/meminfo) * 1024 - 2 * 1024 ** 3 )) |
+            sudo tee "$cgroup/memory.max"
+          echo $$ | sudo tee "$cgroup/cgroup.procs" >/dev/null
           echo 1000 >/proc/self/oom_score_adj
           (while sleep 60; do
             free -m | awk -v t="$(date -u +%T)" '/^Mem:/ { m = $7 } /^Swap:/ { s = $3 }
               END { printf "== %s memory: %s MB available, %s MB swap used\n", t, m, s }'
+            awk -v c="$(( $(cat "$cgroup/memory.current") / 1048576 ))" '{ e[$1] = $2 }
+              END { printf "   tests: %d MB, at the limit %d times, %d killed\n", c, e["max"], e["oom_kill"] }' \
+              "$cgroup/memory.events"
             # What a hung test could be using up: processes, memory, disk.
             ps -eo rss=,comm= --sort=-rss | awk -v d="$(df -m --output=avail "$SOURCE_DIR" | tail -n 1)" '
               NR == 1 { top = sprintf("%s (%d MB)", $2, $1 / 1024) }
@@ -189,6 +206,8 @@ jobs:
           # Its own session: a test that signals its process group cannot reach the runner.
           setsid --wait scripts/test-extensions.sh --source "$SOURCE_DIR" || status=$?
           kill "$monitor"
+          echo "== tests: peak $(( $(cat "$cgroup/memory.peak" 2>/dev/null || echo 0) / 1048576 )) MB;" \
+            "$(tr '\n' ' ' <"$cgroup/memory.events")"
           exit "$status"
 
   build-linux:
