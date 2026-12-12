@@ -1,4 +1,4 @@
-From 176c79193f968aec1d662641a8cca42599671d4a Mon Sep 17 00:00:00 2001
+From efd787b349d3ad5433ce73565ad69d8f1b4801be Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Wed, 18 Nov 2026 12:18:32 +0100
 Subject: [PATCH 2/2] tui: keep the process status file up to date

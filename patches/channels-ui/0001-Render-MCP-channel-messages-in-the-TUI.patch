@@ -1,4 +1,4 @@
-From 66a4b66eeb27181bc329e057335fdc0ef5fdca5b Mon Sep 17 00:00:00 2001
+From bdf8fcb4e6ea150e98f3cc8cfa430d4637537b0e Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Thu, 19 Nov 2026 15:28:32 +0100
 Subject: [PATCH] Render MCP channel messages in the TUI

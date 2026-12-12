@@ -1,4 +1,4 @@
-From 9146c51e8aac1985ff04e2687341bf907b5e7e1c Mon Sep 17 00:00:00 2001
+From c81aef496d39f58820610df2c94e4a89a5dedd6a Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 13:52:12 +0100
 Subject: [PATCH] Add app-server tests for MCP channel notifications

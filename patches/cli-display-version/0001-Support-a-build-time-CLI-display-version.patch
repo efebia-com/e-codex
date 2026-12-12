@@ -1,4 +1,4 @@
-From 8f91644defdfcfa3f43249a5c79ed5ca9bc356a9 Mon Sep 17 00:00:00 2001
+From 086e1c6b8b6979e2a5ade0786a4d9b02530298c6 Mon Sep 17 00:00:00 2001
 From: Codex distribution build <build@localhost>
 Date: Fri, 20 Nov 2026 14:20:36 +0100
 Subject: [PATCH] Support a build-time CLI display version

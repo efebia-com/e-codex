@@ -1,4 +1,4 @@
-From 9819b1b9bed18727308234b88a5148902e8fac3b Mon Sep 17 00:00:00 2001
+From 1685bd338f25f2a5fbcbeb601f24dca30f0c11b4 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:12 +0100
 Subject: [PATCH 4/4] ext/channels: deliver MCP channel notifications to the
@@ -29,7 +29,7 @@ for sub-agents and other non-root threads.
  create mode 100644 codex-rs/ext/channels/tests/lifecycle.rs
 
 diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
-index 826fdad137..d751a3be47 100644
+index 7c2c77f990..fa24eaaedb 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
 @@ -69,6 +69,7 @@ members = [

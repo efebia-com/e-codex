@@ -1,4 +1,4 @@
-From 085f4c963bfabc8cfedbc3891c469d89c72867a6 Mon Sep 17 00:00:00 2001
+From 565ad79811cd640c9363b4cb6601aa69e5bd9ed0 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:11 +0100
 Subject: [PATCH 2/4] config: accept mcp_servers.<name>.channel

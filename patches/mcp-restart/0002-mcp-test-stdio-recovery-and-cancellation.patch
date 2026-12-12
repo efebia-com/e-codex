@@ -1,4 +1,4 @@
-From c9607309e5d69a31f68ea61e64d73dabd844169d Mon Sep 17 00:00:00 2001
+From 4e8e9dfa6bd0f707a34f0c94456b7dc7c6d8e710 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:55:16 +0100
 Subject: [PATCH 2/3] mcp: test stdio recovery and cancellation

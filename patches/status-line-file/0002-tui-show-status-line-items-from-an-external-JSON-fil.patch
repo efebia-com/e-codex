@@ -1,4 +1,4 @@
-From fcb91ad00afff718f8d32e8b3e62d5b2c12aeea8 Mon Sep 17 00:00:00 2001
+From 4982abf09562afc7b3cff145b03992dd27ac2b28 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:50:07 +0100
 Subject: [PATCH 2/2] tui: show status line items from an external JSON file

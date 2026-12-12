@@ -1,4 +1,4 @@
-From d889d9f2e1b33353d2a287ea099a32d20c80fe33 Mon Sep 17 00:00:00 2001
+From 6f40ec8a4cd21b579ec1bb0d7ebaa410a6c62dfd Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:11 +0100
 Subject: [PATCH 3/4] codex-mcp: forward channel notifications of opted-in

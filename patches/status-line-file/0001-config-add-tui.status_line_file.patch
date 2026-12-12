@@ -1,4 +1,4 @@
-From 2615b431dd783f98bb71e90f9de955dea4add011 Mon Sep 17 00:00:00 2001
+From 0f64486b87867f7c62ea5ce9007a69f3ec713036 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:50:06 +0100
 Subject: [PATCH 1/2] config: add tui.status_line_file

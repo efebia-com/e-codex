@@ -1,4 +1,4 @@
-From dc2ae12348fc7365c1c59bdfaedd9debf8cb9a5c Mon Sep 17 00:00:00 2001
+From 18bdcc02b1bdf58058fe16c00b45a1a093b94ec3 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Sat, 21 Nov 2026 21:03:49 +0100
 Subject: [PATCH 1/2] config: add a compact status line style

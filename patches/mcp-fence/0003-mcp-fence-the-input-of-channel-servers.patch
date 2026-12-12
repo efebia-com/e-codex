@@ -1,4 +1,4 @@
-From 5ab7f9982116cacb1d485effb3180b967d000346 Mon Sep 17 00:00:00 2001
+From ed644b7d36cb44a7a52354c3970dcd2376bd7bd5 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:47:40 +0100
 Subject: [PATCH 3/3] mcp: fence the input of channel servers
