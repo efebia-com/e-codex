@@ -19,6 +19,7 @@ status_line = [
     "file:label",
     "file:aliases",
     "session-id",
+    "codex-version",
 ]
 status_line_file = "~/.cache/codex-status/{session_id}.json"
 ```
@@ -33,7 +34,7 @@ For the external items, a program can write the following JSON using the mechani
 The resulting line can look like this.
 
 ```text
-20:44:Sat │ Example Model/max │ 86.0% │ ~/projects │ 5h:? │ 7d:63% (4d13h) │ example │ ⚓ example-fixed │ 2f025ba0-1234-4321-8765-001122334455
+20:44:Sat │ Example Model/max │ 86.0% │ ~/projects │ 5h:? │ 7d:63% (4d13h) │ example │ ⚓ example-fixed │ 2f025ba0-1234-4321-8765-001122334455 │ 0.179.0
 ```
 
 - `last-response-time` works with either style. It shows local turn completion time as
@@ -44,7 +45,8 @@ The resulting line can look like this.
 - Compact layout renders model and effort as `model/effort` and context remaining with
   one decimal place. Local working directories under the user's home start with `~`.
 - `5h` and `7d` show the remaining percentage or `?` when the corresponding window is
-  unavailable. When 30% or less remains in the 5-hour window and the reset time is available,
+  unavailable. `5h` is omitted when the account reports a weekly window and no 5-hour one, as
+  some plans do. When 30% or less remains in the 5-hour window and the reset time is available,
   `5h` includes the local reset time. A known weekly percentage includes the time until
   reset, or `(?)` when the reset time is unavailable.
 - External fields and the session ID are violet. The external program supplies the field
