@@ -1,4 +1,4 @@
-From b844e57230d9faf13e1f4cbee78f610dea335825 Mon Sep 17 00:00:00 2001
+From 724aa3b481f6658077bc9e80675ea09d406954bc Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:49:51 +0100
 Subject: [PATCH 3/3] app-server: test the channel barrier

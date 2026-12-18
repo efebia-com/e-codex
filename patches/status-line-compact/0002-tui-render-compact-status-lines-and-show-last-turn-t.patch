@@ -1,4 +1,4 @@
-From 8db59ec3714c787cebe8d71a0b7038939117390c Mon Sep 17 00:00:00 2001
+From 1342f9bb54fc0352d90ac49911c0f751452c10b0 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Sat, 21 Nov 2026 21:10:14 +0100
 Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
@@ -11,7 +11,7 @@ Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
  .../tui/src/app_server_session/history.rs     |  43 ++++
  codex-rs/tui/src/bottom_pane/mod.rs           |   3 +
  .../src/bottom_pane/status_line_compact.rs    | 221 ++++++++++++++++++
- .../tui/src/bottom_pane/status_line_setup.rs  |  16 +-
+ .../tui/src/bottom_pane/status_line_setup.rs  |  17 +-
  .../tui/src/bottom_pane/status_line_style.rs  |   3 +-
  .../src/bottom_pane/status_surface_preview.rs |  21 +-
  codex-rs/tui/src/chatwidget.rs                |   1 +
@@ -21,17 +21,17 @@ Subject: [PATCH 2/2] tui: render compact status lines and show last turn time
  codex-rs/tui/src/chatwidget/session_flow.rs   |   3 +
  .../tui/src/chatwidget/status_controls.rs     |  43 +++-
  .../src/chatwidget/status_surface_commands.rs |   2 +-
- .../tui/src/chatwidget/status_surfaces.rs     |  94 +++++++-
- .../src/chatwidget/tests/status_and_layout.rs |  78 +++++++
+ .../tui/src/chatwidget/status_surfaces.rs     | 102 +++++++-
+ .../src/chatwidget/tests/status_and_layout.rs | 114 +++++++++
  codex-rs/tui/src/token_usage.rs               |  11 +-
- 20 files changed, 611 insertions(+), 31 deletions(-)
+ 20 files changed, 656 insertions(+), 31 deletions(-)
  create mode 100644 codex-rs/tui/src/bottom_pane/status_line_compact.rs
 
 diff --git a/codex-rs/tui/src/app/session_lifecycle.rs b/codex-rs/tui/src/app/session_lifecycle.rs
-index 32895025ca..23a17e5b3b 100644
+index 57c12ed2d8..55ec55a0fe 100644
 --- a/codex-rs/tui/src/app/session_lifecycle.rs
 +++ b/codex-rs/tui/src/app/session_lifecycle.rs
-@@ -2282,6 +2282,9 @@ impl App {
+@@ -2334,6 +2334,9 @@ impl App {
              Ok(()) => {
                  let channel = self.ensure_thread_channel(resumed_thread_id);
                  channel.history_may_be_incomplete = false;
@@ -42,10 +42,10 @@ index 32895025ca..23a17e5b3b 100644
                  if view.is_interactive() && self.scrollback_side_chats_enabled() {
                      self.refresh_saved_chats(app_server, resumed_thread_id);
 diff --git a/codex-rs/tui/src/app/startup.rs b/codex-rs/tui/src/app/startup.rs
-index 6a67d3872e..f08aafe1ae 100644
+index dcac29aebb..dac0c03220 100644
 --- a/codex-rs/tui/src/app/startup.rs
 +++ b/codex-rs/tui/src/app/startup.rs
-@@ -1316,6 +1316,9 @@ See the Codex keymap documentation for supported actions and examples."
+@@ -1531,6 +1531,9 @@ See the Codex keymap documentation for supported actions and examples."
                      return shutdown_on_startup_error(app_server, &mut other_backends, err).await;
                  }
              }
@@ -56,7 +56,7 @@ index 6a67d3872e..f08aafe1ae 100644
              if view.is_interactive() && app.scrollback_side_chats_enabled() && resuming_thread {
                  app.refresh_saved_chats(&app_server, thread_id);
 diff --git a/codex-rs/tui/src/app/tests/history_hydration_tests.rs b/codex-rs/tui/src/app/tests/history_hydration_tests.rs
-index e87f85ca5e..14c6da2927 100644
+index c1153d212a..e137ff9ac4 100644
 --- a/codex-rs/tui/src/app/tests/history_hydration_tests.rs
 +++ b/codex-rs/tui/src/app/tests/history_hydration_tests.rs
 @@ -34,6 +34,18 @@ async fn history_fixture(
@@ -148,10 +148,10 @@ index e87f85ca5e..14c6da2927 100644
  async fn history_hydration_metadata_tracks_missing_turns_and_stale_completions_keep_new_request()
  -> Result<()> {
 diff --git a/codex-rs/tui/src/app/thread_view_lifecycle.rs b/codex-rs/tui/src/app/thread_view_lifecycle.rs
-index 390a0e8112..dde7bed2c1 100644
+index c54562336d..0cde550f1b 100644
 --- a/codex-rs/tui/src/app/thread_view_lifecycle.rs
 +++ b/codex-rs/tui/src/app/thread_view_lifecycle.rs
-@@ -199,6 +199,11 @@ impl App {
+@@ -231,6 +231,11 @@ impl App {
              AppEvent::ResetTranscriptForThreadSwitch
          });
          self.replay_thread_snapshot(snapshot, resume_restored_queue);
@@ -162,12 +162,12 @@ index 390a0e8112..dde7bed2c1 100644
 +        }
          self.app_event_tx
              .send(AppEvent::RestoreBackgroundTerminals(thread_id));
-         self.adopt_selected_permission_profile();
+         archived_thread::show_cached_read_only_thread(self, thread_id);
 diff --git a/codex-rs/tui/src/app_server_session/history.rs b/codex-rs/tui/src/app_server_session/history.rs
-index db994e6742..f72ce3417d 100644
+index 2f6775c94d..8a59600674 100644
 --- a/codex-rs/tui/src/app_server_session/history.rs
 +++ b/codex-rs/tui/src/app_server_session/history.rs
-@@ -197,6 +197,7 @@ pub(crate) struct ThreadHistoryPagination {
+@@ -218,6 +218,7 @@ pub(crate) struct ThreadHistoryPagination {
      /// Completed response for the current cursor awaiting projection in its conversation.
      deferred_page: Option<Result<ThreadItemsListResponse, String>>,
      incomplete: bool,
@@ -175,7 +175,7 @@ index db994e6742..f72ce3417d 100644
  }
  
  #[derive(Default)]
-@@ -207,6 +208,12 @@ pub(crate) struct CloudSteerReceipts {
+@@ -228,6 +229,12 @@ pub(crate) struct CloudSteerReceipts {
  }
  
  impl AppServerSession {
@@ -188,7 +188,7 @@ index db994e6742..f72ce3417d 100644
      pub(crate) async fn revert_thread(
          &mut self,
          thread_id: ThreadId,
-@@ -787,6 +794,37 @@ impl AppServerSession {
+@@ -920,6 +927,37 @@ impl AppServerSession {
              // Keep incomplete history ineligible even where an older item cursor would suffice.
              state.next_item_cursor = None;
          }
@@ -223,10 +223,10 @@ index db994e6742..f72ce3417d 100644
 +                cursor = advancing_cursor(Some(&current), page.next_cursor, &mut seen);
 +            }
 +        }
-         mark_loaded_interruptions(&mut thread.turns, state.next_item_cursor.as_deref());
+         mark_loaded_notices(&mut thread.turns, &mut state);
          if config.is_some() {
              self.history_pagination.insert(thread_id, state);
-@@ -819,6 +857,11 @@ async fn join_initial_pages(
+@@ -952,6 +990,11 @@ async fn join_initial_pages(
      Ok((items, turns?))
  }
  
@@ -237,12 +237,12 @@ index db994e6742..f72ce3417d 100644
 +
  fn rendered_history_rows(
      thread_id: ThreadId,
-     thread: &Thread,
+     cwd: &Path,
 diff --git a/codex-rs/tui/src/bottom_pane/mod.rs b/codex-rs/tui/src/bottom_pane/mod.rs
-index 33698b6d66..5c3b683045 100644
+index d54e4b2987..aeadd19f03 100644
 --- a/codex-rs/tui/src/bottom_pane/mod.rs
 +++ b/codex-rs/tui/src/bottom_pane/mod.rs
-@@ -98,6 +98,7 @@ mod question_tests;
+@@ -99,6 +99,7 @@ mod question_tests;
  mod questions;
  mod request_user_input;
  mod status_line;
@@ -250,7 +250,7 @@ index 33698b6d66..5c3b683045 100644
  mod status_line_setup;
  mod status_line_style;
  mod status_surface_preview;
-@@ -128,6 +129,8 @@ pub(crate) use mcp_server_elicitation::McpServerElicitationFormRequest;
+@@ -129,6 +130,8 @@ pub(crate) use mcp_server_elicitation::McpServerElicitationFormRequest;
  pub(crate) use mcp_server_elicitation::McpServerElicitationOverlay;
  pub(crate) use request_user_input::RequestUserInputOverlay;
  pub(crate) use request_user_input::UserInputRequest;
@@ -487,19 +487,20 @@ index 0000000000..e963c7a247
 +    }
 +}
 diff --git a/codex-rs/tui/src/bottom_pane/status_line_setup.rs b/codex-rs/tui/src/bottom_pane/status_line_setup.rs
-index 0540c59723..92d204042c 100644
+index 38eb09a2cd..98d8239223 100644
 --- a/codex-rs/tui/src/bottom_pane/status_line_setup.rs
 +++ b/codex-rs/tui/src/bottom_pane/status_line_setup.rs
-@@ -55,7 +55,7 @@ const STATUS_LINE_USE_THEME_COLORS_ITEM_ID: &str = "status-line-use-theme-colors
+@@ -55,7 +55,8 @@ const STATUS_LINE_USE_THEME_COLORS_ITEM_ID: &str = "status-line-use-theme-colors
  ///
  /// Some items are conditionally displayed based on availability:
  /// - Git-related items only show when in a git repository
 -/// - Context/limit items only show when data is available from the API
-+/// - Context and limit items depend on API data. Compact limits display `?` when unknown.
++/// - Context and limit items depend on API data. Compact limits display `?` when unknown, and
++///   the 5-hour limit is omitted for plans that only have a weekly window.
  /// - Thread ID only shows after a session has started
  #[derive(EnumIter, EnumString, Display, Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
  #[strum(serialize_all = "kebab_case")]
-@@ -171,6 +171,9 @@ pub(crate) enum StatusLineItem {
+@@ -171,6 +172,9 @@ pub(crate) enum StatusLineItem {
      /// Model provider ID for the active thread.
      #[strum(to_string = "provider", serialize = "model-provider")]
      Provider,
@@ -509,7 +510,7 @@ index 0540c59723..92d204042c 100644
  }
  
  impl serde::Serialize for StatusLineItem {
-@@ -184,6 +187,7 @@ impl StatusLineItem {
+@@ -184,6 +188,7 @@ impl StatusLineItem {
      /// User-visible description shown in the popup.
      pub(crate) fn description(self) -> &'static str {
          match self {
@@ -517,7 +518,7 @@ index 0540c59723..92d204042c 100644
              StatusLineItem::ModelName => "Current model name",
              StatusLineItem::ModelWithReasoning => "Current model name with reasoning level",
              StatusLineItem::Reasoning => "Current reasoning level",
-@@ -248,6 +252,7 @@ impl StatusLineItem {
+@@ -248,6 +253,7 @@ impl StatusLineItem {
  
      pub(crate) fn preview_item(self) -> StatusSurfacePreviewItem {
          match self {
@@ -525,7 +526,7 @@ index 0540c59723..92d204042c 100644
              StatusLineItem::ModelName => StatusSurfacePreviewItem::Model,
              StatusLineItem::ModelWithReasoning => StatusSurfacePreviewItem::ModelWithReasoning,
              StatusLineItem::Reasoning => StatusSurfacePreviewItem::Reasoning,
-@@ -356,10 +361,15 @@ impl StatusLineSetupView {
+@@ -352,10 +358,15 @@ impl StatusLineSetupView {
                  ..Default::default()
              });
          }
@@ -544,7 +545,7 @@ index 0540c59723..92d204042c 100644
              orderable: false,
              section_break_after: true,
 diff --git a/codex-rs/tui/src/bottom_pane/status_line_style.rs b/codex-rs/tui/src/bottom_pane/status_line_style.rs
-index bfac8f5989..86c3c07365 100644
+index a4aa79a1a4..48544aff2f 100644
 --- a/codex-rs/tui/src/bottom_pane/status_line_style.rs
 +++ b/codex-rs/tui/src/bottom_pane/status_line_style.rs
 @@ -70,7 +70,8 @@ impl StatusLineAccent {
@@ -632,10 +633,10 @@ index c88d45d2b0..a6d096a833 100644
  }
  
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 3cf44e08b5..1cf513d08f 100644
+index 6ab3e9ad8c..0ddc42332c 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -847,6 +847,7 @@ pub(crate) struct ChatWidget {
+@@ -870,6 +870,7 @@ pub(crate) struct ChatWidget {
      // True once we've attempted a Git summary lookup for the current CWD.
      status_line_git_summary_lookup_complete: bool,
      // Last fields read from the status line file, for `file:<key>` items.
@@ -644,10 +645,10 @@ index 3cf44e08b5..1cf513d08f 100644
      // Cached workspace notification headline for the status line.
      status_line_workspace_headline: Option<String>,
 diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
-index 73717c2f46..48bc10ae49 100644
+index af5e313da9..de440d6a28 100644
 --- a/codex-rs/tui/src/chatwidget/constructor.rs
 +++ b/codex-rs/tui/src/chatwidget/constructor.rs
-@@ -379,6 +379,7 @@ impl ChatWidget {
+@@ -393,6 +393,7 @@ impl ChatWidget {
              status_line_git_summary_context: None,
              status_line_git_summary_pending: None,
              status_line_git_summary_lookup_complete: false,
@@ -656,10 +657,10 @@ index 73717c2f46..48bc10ae49 100644
              status_line_workspace_headline: None,
              status_line_workspace_headline_pending_request_id: None,
 diff --git a/codex-rs/tui/src/chatwidget/protocol.rs b/codex-rs/tui/src/chatwidget/protocol.rs
-index 6de1df22c5..324f7bf216 100644
+index f0ab1da179..41e35c341d 100644
 --- a/codex-rs/tui/src/chatwidget/protocol.rs
 +++ b/codex-rs/tui/src/chatwidget/protocol.rs
-@@ -192,6 +192,15 @@ impl ChatWidget {
+@@ -197,6 +197,15 @@ impl ChatWidget {
                  {
                      self.pending_cloud_status = None;
                  }
@@ -676,10 +677,10 @@ index 6de1df22c5..324f7bf216 100644
                  self.handle_turn_completed_notification(notification, replay_kind);
              }
 diff --git a/codex-rs/tui/src/chatwidget/replay.rs b/codex-rs/tui/src/chatwidget/replay.rs
-index 01fb9409bf..64a422ef43 100644
+index 7ee770aa86..cc6faf65c3 100644
 --- a/codex-rs/tui/src/chatwidget/replay.rs
 +++ b/codex-rs/tui/src/chatwidget/replay.rs
-@@ -399,6 +399,13 @@ impl ChatWidget {
+@@ -439,6 +439,13 @@ impl ChatWidget {
          if matches!(replay_kind, ReplayKind::ThreadSnapshot) && !turns.is_empty() {
              self.warning_display_state.startup_complete = true;
          }
@@ -693,7 +694,7 @@ index 01fb9409bf..64a422ef43 100644
          let latest_turn_id = turns.last().map(|turn| turn.id.clone());
          let hidden_nested_review_turns = std::iter::once(/*value*/ false)
              .chain(turns.windows(/*size*/ 2).map(|turns| {
-@@ -696,6 +703,14 @@ impl ChatWidget {
+@@ -744,6 +751,14 @@ impl ChatWidget {
                  );
              }
          }
@@ -709,10 +710,10 @@ index 01fb9409bf..64a422ef43 100644
  
      pub(crate) fn replay_thread_item(
 diff --git a/codex-rs/tui/src/chatwidget/session_flow.rs b/codex-rs/tui/src/chatwidget/session_flow.rs
-index 7e658797ff..3fae92fe2d 100644
+index 6692ecb26b..9db7b07af4 100644
 --- a/codex-rs/tui/src/chatwidget/session_flow.rs
 +++ b/codex-rs/tui/src/chatwidget/session_flow.rs
-@@ -136,6 +136,9 @@ impl ChatWidget {
+@@ -172,6 +172,9 @@ impl ChatWidget {
          }
          let cwd_changed = self.current_cwd != session.cwd;
          let connector_scope_changed = previous_thread_id != Some(session.thread_id) || cwd_changed;
@@ -723,10 +724,10 @@ index 7e658797ff..3fae92fe2d 100644
          self.read_only_history = session.read_only_history;
          self.thread_settings_confirmed = session.thread_settings_confirmed;
 diff --git a/codex-rs/tui/src/chatwidget/status_controls.rs b/codex-rs/tui/src/chatwidget/status_controls.rs
-index f56f578e06..5d5c79cc10 100644
+index cb19ec6802..ddea7cbc7d 100644
 --- a/codex-rs/tui/src/chatwidget/status_controls.rs
 +++ b/codex-rs/tui/src/chatwidget/status_controls.rs
-@@ -342,7 +342,7 @@ impl ChatWidget {
+@@ -341,7 +341,7 @@ impl ChatWidget {
              Some(configured_status_line_items.as_slice()),
              self.local_settings.tui.status_line_use_colors,
              providers,
@@ -735,7 +736,7 @@ index f56f578e06..5d5c79cc10 100644
              self.app_event_tx.clone(),
              self.bottom_pane.list_keymap(),
          );
-@@ -362,6 +362,34 @@ impl ChatWidget {
+@@ -361,6 +361,34 @@ impl ChatWidget {
          self.bottom_pane.show_view(Box::new(view));
      }
  
@@ -770,7 +771,7 @@ index f56f578e06..5d5c79cc10 100644
      pub(super) fn status_surface_preview_data(&mut self) -> StatusSurfacePreviewData {
          let mut preview_data = StatusSurfacePreviewData::from_iter(
              StatusSurfacePreviewItem::iter().filter_map(|item| {
-@@ -417,11 +445,16 @@ impl ChatWidget {
+@@ -416,11 +444,16 @@ impl ChatWidget {
      }
  
      pub(super) fn status_line_context_remaining_percent(&self) -> Option<i64> {
@@ -788,7 +789,7 @@ index f56f578e06..5d5c79cc10 100644
          };
          let default_usage = TokenUsage::default();
          let usage = self
-@@ -429,11 +462,7 @@ impl ChatWidget {
+@@ -428,11 +461,7 @@ impl ChatWidget {
              .as_ref()
              .map(|info| &info.last_token_usage)
              .unwrap_or(&default_usage);
@@ -815,7 +816,7 @@ index 05368aa2f4..db677268cc 100644
              Ok(command) => {
                  if let Some(items) = command.items {
 diff --git a/codex-rs/tui/src/chatwidget/status_surfaces.rs b/codex-rs/tui/src/chatwidget/status_surfaces.rs
-index 7bea5467fa..5f8f512210 100644
+index 131cde6c75..47b6fbf5cf 100644
 --- a/codex-rs/tui/src/chatwidget/status_surfaces.rs
 +++ b/codex-rs/tui/src/chatwidget/status_surfaces.rs
 @@ -5,6 +5,8 @@
@@ -873,7 +874,7 @@ index 7bea5467fa..5f8f512210 100644
          self.set_status_line(line.map(Into::into));
      }
  
-@@ -817,6 +829,45 @@ impl ChatWidget {
+@@ -825,6 +837,53 @@ impl ChatWidget {
          true
      }
  
@@ -905,11 +906,19 @@ index 7bea5467fa..5f8f512210 100644
 +            StatusLineItem::FiveHourLimit | StatusLineItem::WeeklyLimit => {
 +                let weekly = item == StatusLineItem::WeeklyLimit;
 +                let label = if weekly { "weekly" } else { "5h" };
-+                let window = self
-+                    .rate_limit_snapshots_by_limit_id
-+                    .get("codex")
++                let snapshot = self.rate_limit_snapshots_by_limit_id.get("codex");
++                let window = snapshot
 +                    .and_then(|snapshot| find_codex_window(snapshot, label))
 +                    .map(|(window, _)| window);
++                // Some plans have no 5-hour window. Their weekly window tells them apart from
++                // limits that are still unknown.
++                if !weekly
++                    && window.is_none()
++                    && snapshot
++                        .is_some_and(|snapshot| find_codex_window(snapshot, "weekly").is_some())
++                {
++                    return None;
++                }
 +                Some(compact_limit_value(window, weekly, chrono::Local::now()))
 +            }
 +            _ => self.status_line_value_for_item(item),
@@ -919,7 +928,7 @@ index 7bea5467fa..5f8f512210 100644
      /// Resolves a display string for one configured status-line item.
      ///
      /// Returning `None` means "omit this item for now", not "configuration error". Callers rely on
-@@ -824,6 +875,12 @@ impl ChatWidget {
+@@ -832,6 +891,12 @@ impl ChatWidget {
      /// git metadata.
      pub(super) fn status_line_value_for_item(&mut self, item: StatusLineItem) -> Option<String> {
          match item {
@@ -932,7 +941,7 @@ index 7bea5467fa..5f8f512210 100644
              StatusLineItem::ModelName => Some(self.status_model_display_name()),
              StatusLineItem::ModelWithReasoning => {
                  let service_tier = self.processing_tier_display_name().map(str::to_lowercase);
-@@ -960,6 +1017,7 @@ impl ChatWidget {
+@@ -968,6 +1033,7 @@ impl ChatWidget {
          item: StatusSurfacePreviewItem,
      ) -> Option<String> {
          let status_line_item = match item {
@@ -940,7 +949,7 @@ index 7bea5467fa..5f8f512210 100644
              StatusSurfacePreviewItem::AppName => return Some("codex".to_string()),
              StatusSurfacePreviewItem::ProjectName => return self.terminal_title_project_name(),
              StatusSurfacePreviewItem::ProjectRoot => StatusLineItem::ProjectRoot,
-@@ -1261,6 +1319,13 @@ impl ChatWidget {
+@@ -1269,6 +1335,13 @@ impl ChatWidget {
      }
  }
  
@@ -954,7 +963,7 @@ index 7bea5467fa..5f8f512210 100644
  fn five_hour_status_window(
      snapshot: &RateLimitSnapshotDisplay,
  ) -> Option<(&RateLimitWindowDisplay, bool)> {
-@@ -1396,3 +1461,18 @@ where
+@@ -1404,3 +1477,18 @@ where
      }
      (items, invalid)
  }
@@ -974,10 +983,10 @@ index 7bea5467fa..5f8f512210 100644
 +    }
 +}
 diff --git a/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs b/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
-index 1011692ce6..7f42228787 100644
+index 40d24fcdff..6784902047 100644
 --- a/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
 +++ b/codex-rs/tui/src/chatwidget/tests/status_and_layout.rs
-@@ -6598,3 +6598,81 @@ async fn chatwidget_tall() {
+@@ -6867,3 +6867,117 @@ async fn chatwidget_tall() {
          normalize_snapshot_paths(term.backend().vt100().screen().contents())
      );
  }
@@ -1006,6 +1015,42 @@ index 1011692ce6..7f42228787 100644
 +    );
 +    chat.refresh_status_line();
 +    insta::assert_snapshot!(status_line_text(&chat).unwrap(), @"5h:? │ 7d:?");
++}
++
++#[tokio::test]
++async fn status_line_compact_omits_five_hour_limit_for_weekly_only_plans() {
++    let (mut chat, _rx, _ops) = make_chatwidget_manual(/*model_override*/ None).await;
++    chat.local_settings.tui.status_line_style = codex_config::types::StatusLineStyle::Compact;
++    chat.local_settings.tui.status_line = Some(
++        ["five-hour-limit", "weekly-limit", "codex-version"]
++            .map(str::to_string)
++            .to_vec(),
++    );
++    let window = |used_percent, minutes| RateLimitWindow {
++        used_percent,
++        window_duration_mins: Some(minutes),
++        resets_at: None,
++    };
++    let version = crate::version::CODEX_DISPLAY_VERSION;
++
++    let mut limits = snapshot(/*percent*/ 0.0);
++    limits.primary = Some(window(70, 10_080));
++    limits.secondary = None;
++    chat.on_rate_limit_snapshot(Some(limits.clone()));
++    chat.refresh_status_line();
++    assert_eq!(
++        status_line_text(&chat),
++        Some(format!("7d:30% (?) │ {version}"))
++    );
++
++    limits.primary = Some(window(24, 300));
++    limits.secondary = Some(window(4, 10_080));
++    chat.on_rate_limit_snapshot(Some(limits));
++    chat.refresh_status_line();
++    assert_eq!(
++        status_line_text(&chat),
++        Some(format!("5h:76% │ 7d:96% (?) │ {version}"))
++    );
 +}
 +
 +#[tokio::test]
