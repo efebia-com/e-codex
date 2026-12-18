@@ -1,4 +1,4 @@
-From 0c3e550c006550fa165ddcf7106e6b9b46970560 Mon Sep 17 00:00:00 2001
+From 2ed78a57ea6ced7829bfa2e3829d3232694b509d Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 15:54:13 +0100
 Subject: [PATCH 2/2] core: test MCP session ids across resume and sub-agents

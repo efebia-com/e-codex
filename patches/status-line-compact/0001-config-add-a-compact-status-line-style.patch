@@ -1,4 +1,4 @@
-From 18bdcc02b1bdf58058fe16c00b45a1a093b94ec3 Mon Sep 17 00:00:00 2001
+From 148c82993e3a04622ed762917a8f5288fc6c7214 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Sat, 21 Nov 2026 21:03:49 +0100
 Subject: [PATCH 1/2] config: add a compact status line style
@@ -44,10 +44,10 @@ index 4132cb7ff9..a8256d7cef 100644
  fn config_toml_deserializes_terminal_resize_reflow_config() {
      let toml = r#"
 diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
-index 1c044d921d..90c0fe4ad1 100644
+index 9be8c60c0d..f6cb996a9d 100644
 --- a/codex-rs/config/src/types.rs
 +++ b/codex-rs/config/src/types.rs
-@@ -949,6 +949,15 @@ where
+@@ -980,6 +980,15 @@ where
      Ok(width)
  }
  
@@ -63,7 +63,7 @@ index 1c044d921d..90c0fe4ad1 100644
  /// Collection of settings that are specific to the TUI.
  #[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Default, JsonSchema)]
  #[schemars(deny_unknown_fields)]
-@@ -1080,6 +1089,10 @@ pub struct Tui {
+@@ -1116,6 +1125,10 @@ pub struct Tui {
      /// Local status line selection. Set to "default" for built-in items or specify an MCP server and tool.
      pub status_line_provider: Option<Box<StatusLineSelection>>,
  
@@ -75,10 +75,10 @@ index 1c044d921d..90c0fe4ad1 100644
      /// Defaults to `true`.
      #[serde(default = "default_true")]
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 946e7ffe7a..bff4c74528 100644
+index 5480004311..672c298506 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -5426,6 +5426,14 @@
+@@ -5506,6 +5506,14 @@
        ],
        "description": "An explicit default overrides an MCP provider from a lower configuration layer."
      },
@@ -93,7 +93,7 @@ index 946e7ffe7a..bff4c74528 100644
      "ThreadStoreToml": {
        "oneOf": [
          {
-@@ -6138,6 +6146,15 @@
+@@ -6229,6 +6237,15 @@
            ],
            "description": "Local status line selection. Set to \"default\" for built-in items or specify an MCP server and tool."
          },
@@ -110,10 +110,10 @@ index 946e7ffe7a..bff4c74528 100644
            "default": true,
            "description": "Color status line items with colors derived from the active syntax theme. Defaults to `true`.",
 diff --git a/codex-rs/core/src/config/mod.rs b/codex-rs/core/src/config/mod.rs
-index 95f8354fe3..455a8c8bb1 100644
+index 6b1342adff..6395e0ed59 100644
 --- a/codex-rs/core/src/config/mod.rs
 +++ b/codex-rs/core/src/config/mod.rs
-@@ -58,6 +58,7 @@ use codex_config::types::QuickDial;
+@@ -59,6 +59,7 @@ use codex_config::types::QuickDial;
  use codex_config::types::ResumeCwdMode;
  use codex_config::types::SessionPickerViewMode;
  use codex_config::types::StatusLineSelection;
@@ -121,7 +121,7 @@ index 95f8354fe3..455a8c8bb1 100644
  use codex_config::types::ToolSuggestConfig;
  use codex_config::types::ToolSuggestDisabledTool;
  use codex_config::types::ToolSuggestDiscoverable;
-@@ -914,6 +915,8 @@ pub struct Config {
+@@ -934,6 +935,8 @@ pub struct Config {
      /// Whether to color status line items with colors from the active syntax theme.
      pub tui_status_line_use_colors: bool,
  
@@ -130,7 +130,7 @@ index 95f8354fe3..455a8c8bb1 100644
      /// JSON file providing externally written `file:<key>` status line items.
      pub tui_status_line_file: Option<AbsolutePathBuf>,
  
-@@ -5159,6 +5162,11 @@ impl Config {
+@@ -5224,6 +5227,11 @@ impl Config {
                  .as_ref()
                  .map(|t| t.status_line_use_colors)
                  .unwrap_or(true),
@@ -143,10 +143,10 @@ index 95f8354fe3..455a8c8bb1 100644
              tui_terminal_title: cfg.tui.as_ref().and_then(|t| t.terminal_title.clone()),
              tui_theme: cfg.tui.as_ref().and_then(|t| t.theme.clone()),
 diff --git a/codex-rs/thread-manager-sample/src/main.rs b/codex-rs/thread-manager-sample/src/main.rs
-index 8562900c06..419bf7f880 100644
+index 30bd0c0beb..19bb37ed60 100644
 --- a/codex-rs/thread-manager-sample/src/main.rs
 +++ b/codex-rs/thread-manager-sample/src/main.rs
-@@ -315,6 +315,7 @@ async fn new_config(
+@@ -316,6 +316,7 @@ async fn new_config(
          tui_status_line: None,
          tui_status_line_provider: None,
          tui_status_line_use_colors: true,

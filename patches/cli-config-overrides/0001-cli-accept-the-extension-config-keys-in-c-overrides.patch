@@ -1,4 +1,4 @@
-From 6880dd831d14c67aba54471a12c20ab857100816 Mon Sep 17 00:00:00 2001
+From 1440362553c93868cda42bd2b8bb63fcf470cb36 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Fri, 11 Dec 2026 10:34:15 +0100
 Subject: [PATCH] cli: accept the extension config keys in -c overrides

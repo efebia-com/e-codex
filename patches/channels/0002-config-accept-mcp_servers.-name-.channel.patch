@@ -1,4 +1,4 @@
-From 565ad79811cd640c9363b4cb6601aa69e5bd9ed0 Mon Sep 17 00:00:00 2001
+From bb1117ecb79bee4c47e7e14e5938a5c1629f2bdf Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:11 +0100
 Subject: [PATCH 2/4] config: accept mcp_servers.<name>.channel
@@ -11,10 +11,10 @@ carried in McpServerConfig.
  2 files changed, 12 insertions(+)
 
 diff --git a/codex-rs/config/src/mcp_types.rs b/codex-rs/config/src/mcp_types.rs
-index 03ffd2041d..3652086f80 100644
+index cda24cf9cd..917d9362cf 100644
 --- a/codex-rs/config/src/mcp_types.rs
 +++ b/codex-rs/config/src/mcp_types.rs
-@@ -440,6 +440,12 @@ pub struct RawMcpServerConfig {
+@@ -446,6 +446,12 @@ pub struct RawMcpServerConfig {
      pub enabled: Option<bool>,
      #[serde(default)]
      pub required: Option<bool>,
@@ -27,7 +27,7 @@ index 03ffd2041d..3652086f80 100644
      /// Whether startup requires a live connection or can use a valid cached tool catalog.
      #[serde(default)]
      pub startup_readiness: Option<McpStartupReadiness>,
-@@ -496,6 +502,7 @@ impl TryFrom<RawMcpServerConfig> for McpServerConfig {
+@@ -502,6 +508,7 @@ impl TryFrom<RawMcpServerConfig> for McpServerConfig {
              tool_timeout_sec,
              enabled,
              required,
@@ -36,10 +36,10 @@ index 03ffd2041d..3652086f80 100644
              supports_parallel_tool_calls,
              tool_input_schema_max_bytes,
 diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
-index 5cb6a01ba9..01ae070884 100644
+index 5a2f642e56..a0b18b565a 100644
 --- a/codex-rs/core/config.schema.json
 +++ b/codex-rs/core/config.schema.json
-@@ -4690,6 +4690,11 @@
+@@ -4753,6 +4753,11 @@
          "bearer_token_env_var": {
            "type": "string"
          },

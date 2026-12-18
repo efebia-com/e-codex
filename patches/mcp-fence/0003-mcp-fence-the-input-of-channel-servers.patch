@@ -1,4 +1,4 @@
-From ed644b7d36cb44a7a52354c3970dcd2376bd7bd5 Mon Sep 17 00:00:00 2001
+From 0a6503958cb94ae8f33c26edfdf24f21f4e7ac4d Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:47:40 +0100
 Subject: [PATCH 3/3] mcp: fence the input of channel servers
@@ -1064,7 +1064,7 @@ index 944a64abf8..ce487e0d86 100644
              }
          );
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index 1e0446f1eb..56174f9237 100644
+index 932379ab7e..2eda8a960d 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
 @@ -11,6 +11,13 @@ pub use channel::ChannelNotification;
@@ -1081,7 +1081,7 @@ index 1e0446f1eb..56174f9237 100644
  pub use client_capabilities::client_mcp_extensions;
  pub use client_tool_catalog::CodexAppsToolSnapshot;
  pub use codex_rmcp_client::McpProtocolMode;
-@@ -137,6 +144,7 @@ mod binding;
+@@ -138,6 +145,7 @@ mod binding;
  pub(crate) mod binding_clients;
  mod catalog;
  mod channel;
@@ -1107,10 +1107,10 @@ index a357c9ac21..7a56055a94 100644
      pub fn cache_key(&self) -> McpResourceClientCacheKey {
          McpResourceClientCacheKey(Arc::downgrade(&self.runtime.latest_connections()))
 diff --git a/codex-rs/codex-mcp/src/rmcp_client.rs b/codex-rs/codex-mcp/src/rmcp_client.rs
-index 3d8bcfd038..18e0f2576f 100644
+index bff83f9803..357ce67185 100644
 --- a/codex-rs/codex-mcp/src/rmcp_client.rs
 +++ b/codex-rs/codex-mcp/src/rmcp_client.rs
-@@ -393,6 +393,11 @@ impl ManagedClientStartup {
+@@ -395,6 +395,11 @@ impl ManagedClientStartup {
                  if let Err(error) = validate_mcp_server_name(&server_name) {
                      return Err(error.into());
                  }
@@ -1120,9 +1120,9 @@ index 3d8bcfd038..18e0f2576f 100644
 +                    hub.fence().wait_for_launch(&server_name).await;
 +                }
  
-                 let client = match tokio::time::timeout(
+                 let mut client = match tokio::time::timeout(
                      startup_timeout,
-@@ -1300,6 +1305,9 @@ async fn start_server_task(
+@@ -1320,6 +1325,9 @@ async fn start_server_task(
              );
      }
  
@@ -1133,10 +1133,10 @@ index 3d8bcfd038..18e0f2576f 100644
  
      let requested_capabilities = params.capabilities.clone();
 diff --git a/codex-rs/codex-mcp/src/runtime.rs b/codex-rs/codex-mcp/src/runtime.rs
-index 030d755809..2e089dbb06 100644
+index d7bc3f4909..7e1887b80a 100644
 --- a/codex-rs/codex-mcp/src/runtime.rs
 +++ b/codex-rs/codex-mcp/src/runtime.rs
-@@ -804,6 +804,18 @@ impl McpRuntime {
+@@ -868,6 +868,18 @@ impl McpRuntime {
          self.elicitation_router.channels.take_receiver()
      }
  

@@ -1,4 +1,4 @@
-From efd787b349d3ad5433ce73565ad69d8f1b4801be Mon Sep 17 00:00:00 2001
+From 8a9d6fbb58a46d2e9c442ff91b0a565f49f6209d Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Wed, 18 Nov 2026 12:18:32 +0100
 Subject: [PATCH 2/2] tui: keep the process status file up to date
@@ -20,10 +20,10 @@ written when one of these changes.
  4 files changed, 24 insertions(+)
 
 diff --git a/codex-rs/tui/Cargo.toml b/codex-rs/tui/Cargo.toml
-index b31c757135..2a590b1512 100644
+index 8ce18094e2..81f0b41940 100644
 --- a/codex-rs/tui/Cargo.toml
 +++ b/codex-rs/tui/Cargo.toml
-@@ -62,6 +62,7 @@ codex-model-provider-info = { workspace = true }
+@@ -63,6 +63,7 @@ codex-model-provider-info = { workspace = true }
  codex-models-manager = { workspace = true }
  codex-otel = { workspace = true }
  codex-plugin = { workspace = true }
@@ -32,25 +32,25 @@ index b31c757135..2a590b1512 100644
  codex-realtime-webrtc = { workspace = true }
  futures = { workspace = true }
 diff --git a/codex-rs/tui/src/app.rs b/codex-rs/tui/src/app.rs
-index edbeab0081..ee9b4b8281 100644
+index 2749b9a264..00a674aa70 100644
 --- a/codex-rs/tui/src/app.rs
 +++ b/codex-rs/tui/src/app.rs
-@@ -1553,6 +1553,10 @@ impl App {
-                     );
-                     self.chat_widget.pre_draw_tick();
-                     self.refresh_agents_overview_usage(app_server, tui.frame_requester());
+@@ -1650,6 +1650,10 @@ impl App {
+                             return Ok(AppRunControl::Continue);
+                         }
+                     }
 +                    codex_process_status_file::show(
-+                        self.primary_thread_id.as_ref().map(ToString::to_string),
++                        self.root_thread_id().map(|id| id.to_string()),
 +                        self.chat_widget.config_ref().cwd.as_path(),
 +                    );
                      let rendered_area =
                          self.render_chat_frame(tui, screen_size, /*preserve_pet*/ true)?;
-                     if queued_prompt_needs_draw {
+                     if drain_input && protect_modal {
 diff --git a/codex-rs/tui/src/app/app_server_events.rs b/codex-rs/tui/src/app/app_server_events.rs
-index 90da4fc31c..ea809bcb7f 100644
+index 3203dc889d..0670bf491c 100644
 --- a/codex-rs/tui/src/app/app_server_events.rs
 +++ b/codex-rs/tui/src/app/app_server_events.rs
-@@ -478,6 +478,10 @@ impl App {
+@@ -507,6 +507,10 @@ impl App {
          self.observe_sidebar_agent_event(&notification);
          if let ServerNotification::ThreadStatusChanged(status) = &notification {
              let _ = self.dynamic_tool_status_updates.send(status.clone());
@@ -62,10 +62,10 @@ index 90da4fc31c..ea809bcb7f 100644
  
          if let ServerNotification::ThreadStarted(started) = &notification
 diff --git a/codex-rs/tui/src/startup_orchestration.rs b/codex-rs/tui/src/startup_orchestration.rs
-index fa1052c2e6..2ffa0ae219 100644
+index 88ee90a268..9df890bc6a 100644
 --- a/codex-rs/tui/src/startup_orchestration.rs
 +++ b/codex-rs/tui/src/startup_orchestration.rs
-@@ -429,6 +429,18 @@ pub(super) async fn run_main_inner(
+@@ -467,6 +467,18 @@ pub(super) async fn run_main_inner(
          screen.transcript_mode.is_owned(),
          screen.use_alt_screen,
      );
@@ -84,7 +84,7 @@ index fa1052c2e6..2ffa0ae219 100644
      let mut startup_draft = startup_draft::StartupDraft::new(
          initialized_terminal,
          terminal_restore_guard,
-@@ -982,6 +994,7 @@ pub(super) async fn run_main_inner(
+@@ -1025,6 +1037,7 @@ pub(super) async fn run_main_inner(
                      .shutdown_with_timeout(INTERACTIVE_OTEL_SHUTDOWN_TIMEOUT)
                      .await;
              }
@@ -92,7 +92,7 @@ index fa1052c2e6..2ffa0ae219 100644
              std::process::exit(1);
          }
      }
-@@ -1003,6 +1016,7 @@ pub(super) async fn run_main_inner(
+@@ -1046,6 +1059,7 @@ pub(super) async fn run_main_inner(
                      .shutdown_with_timeout(INTERACTIVE_OTEL_SHUTDOWN_TIMEOUT)
                      .await;
              }
@@ -100,7 +100,7 @@ index fa1052c2e6..2ffa0ae219 100644
              std::process::exit(1);
          }
      }
-@@ -1141,6 +1155,7 @@ pub(super) async fn run_main_inner(
+@@ -1185,6 +1199,7 @@ pub(super) async fn run_main_inner(
          err.downcast::<std::io::Error>()
              .unwrap_or_else(|err| std::io::Error::other(err.to_string()))
      });
