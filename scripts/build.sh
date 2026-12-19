@@ -51,6 +51,11 @@ export STABLE_GIT_COMMIT CODEX_REPO_ROOT
 
 target_dir="${CARGO_TARGET_DIR:-${codex_rs}/target}"
 package_builder=(python3 "${source_dir}/scripts/build_codex_package.py" --package-dir "$out" --force)
+# The daemon reads codex-package.json when it copies the CLI. Keep its version
+# in sync with codex --version, including the distribution's release suffix.
+if [[ -n "${CODEX_DISPLAY_VERSION:-}" ]]; then
+  package_builder+=(--package-version "$CODEX_DISPLAY_VERSION")
+fi
 
 if [[ "$release" == true ]]; then
   [[ -n "$target" ]] || die "--release needs --target"

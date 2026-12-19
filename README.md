@@ -6,8 +6,8 @@ extensions, kept as small patch series on top of the stable upstream releases.
 Every extension is opt-in: without the configuration that enables it, Codex
 behaves exactly like the upstream release it is built from. The only addition
 that is on by default is the [process status file](#process-status-file), which
-does not change what Codex does. The `codex --version` output is the upstream
-version.
+does not change what Codex does. `codex --version` reports the
+[distribution version](#versions).
 
 ## Extensions
 
@@ -94,26 +94,21 @@ installation.
 
 The TUI normally runs on a shared background server, the daemon
 (`codex app-server daemon`). The daemon keeps its own copy of a Codex release in
-`$CODEX_HOME/packages/app-server-daemon/`. When this distribution's `codex`
-starts it for the first time, it copies the installed release but marks the
-copy to follow upstream updates: at the next upstream release the daemon would
-replace it with upstream Codex, which has none of the extensions.
+`$CODEX_HOME/packages/app-server-daemon/`. When e-codex creates a new daemon
+package, the `-efebia` suffix in `codex-package.json` makes Codex treat the
+copy as a local build. It stays pinned to that release.
 
-Pin the daemon to the installed release once after installing, and again after
-every `codex-update`:
+An existing daemon keeps its selected package and update policy when you
+install or update e-codex. To switch it to the installed release, run:
 
 ```sh
-<prefix>/bin/codex app-server daemon start                # sets the daemon up; no-op if it runs
 <prefix>/bin/codex app-server daemon update --from-cli --yes
-<prefix>/bin/codex app-server daemon version              # what the daemon runs now
+<prefix>/bin/codex app-server daemon version
 ```
 
-`update --from-cli` needs a daemon that has been set up, hence the `start`
-first. It copies the release of the `codex` you run it with and turns the
-upstream updates off; it restarts the daemon, so it may interrupt running work.
-The pin holds when the daemon stops and starts again. Until the daemon is
-pinned, its updater (`codex app-server daemon pid-update-loop`) keeps running
-even after `codex app-server daemon stop`; pinning stops it.
+`update --from-cli` pins the daemon to this CLI's package and disables
+upstream updates. It restarts a running daemon, which may interrupt work.
+A stopped daemon stays stopped. Repeat after each `codex-update`.
 `codex app-server daemon update`, without `--from-cli`, goes back to upstream
 updates. The daemon belongs to `$CODEX_HOME`, so every Codex installation that
 uses the same `$CODEX_HOME` shares it.
@@ -127,8 +122,8 @@ The first release for a stable upstream tag uses the upstream version with an
 `v0.171.0-efebia`. Forced releases with updated patches append `.2`, `.3` and
 so on. The installer also accepts older `-ext.N` releases.
 
-New releases report the distribution version in `codex --version` and in the
-package's `DISTRIBUTION` file.
+New releases report the distribution version in `codex --version`,
+`codex-package.json` and `DISTRIBUTION`.
 
 ## How releases are made
 
