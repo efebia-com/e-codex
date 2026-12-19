@@ -11,7 +11,7 @@
 # whether a copy that carries the quarantine attribute still starts.
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
-require curl tar
+require curl tar jq
 
 archive_dir=""
 version=""
@@ -42,6 +42,8 @@ reported="$("$codex" --version)"
 printf '%s\n' "$reported"
 if [[ "$version" == *-efebia || "$version" == *-efebia.* ]]; then
   [[ "$reported" == "codex-cli $version" ]] || die "installed binary reports '${reported}', expected 'codex-cli ${version}'"
+  jq -e --arg version "$version" '.version == $version' "${prefix}/current/codex-package.json" >/dev/null ||
+    die "installed codex-package.json does not report ${version}"
 fi
 grep -Fqx "version=${version}" "${prefix}/current/DISTRIBUTION" || die "installed DISTRIBUTION does not report ${version}"
 
