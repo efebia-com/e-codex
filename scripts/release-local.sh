@@ -192,6 +192,7 @@ step_plan() {
   reason="$(sed -n 's/^reason=//p' <<<"$plan")"
   [[ "$build" == true ]] || die "${reason}; --force publishes a new revision"
   tag="$(sed -n 's/^upstream_tag=//p' <<<"$plan")"
+  upstream_release_date="$(sed -n 's/^upstream_release_date=//p' <<<"$plan")"
   version="$(sed -n 's/^version=//p' <<<"$plan")"
   log "Release v${version} of ${tag} from ${commit:0:12}, built on ${built_on}"
 }
@@ -327,6 +328,7 @@ step_build() (
   export_lines "$v8_env"
   log "Release build with CARGO_BUILD_JOBS=${CARGO_BUILD_JOBS}"
   CODEX_DISPLAY_VERSION="$version" \
+    CODEX_UPSTREAM_RELEASE_DATE="$upstream_release_date" \
     "${DIST_ROOT}/scripts/build.sh" --release --target "$target" --source "$src" --out "${work}/package"
 )
 
