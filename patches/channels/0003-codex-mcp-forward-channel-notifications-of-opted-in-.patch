@@ -1,4 +1,4 @@
-From edea2aae17b929ad0f0897a3312f1f2f49c43308 Mon Sep 17 00:00:00 2001
+From 565392c67c0842e70ccf94009698dc3f01eb9099 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:11 +0100
 Subject: [PATCH 3/4] codex-mcp: forward channel notifications of opted-in
@@ -510,7 +510,7 @@ index b32953a412..b0d4fe21ad 100644
  async fn abandonment_is_ordered_and_exactly_once_when_the_native_waiter_is_dropped() {
      let (manager, _, _) = verification_fixture(AskForApproval::OnRequest, /*reviewer*/ None);
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index fb46e8744a..e826a06b10 100644
+index 078a330f52..221f280ef5 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
 @@ -4,6 +4,12 @@ pub use binding::McpBinding;
@@ -526,7 +526,7 @@ index fb46e8744a..e826a06b10 100644
  pub use client_capabilities::client_mcp_extensions;
  pub use client_tool_catalog::CodexAppsToolSnapshot;
  pub use codex_rmcp_client::McpProtocolMode;
-@@ -129,6 +135,7 @@ pub(crate) mod auth_elicitation;
+@@ -130,6 +136,7 @@ pub(crate) mod auth_elicitation;
  mod binding;
  pub(crate) mod binding_clients;
  mod catalog;
@@ -585,10 +585,10 @@ index 9dfa90bb35..8e86d0aaf6 100644
          && !initialize_result.protocol_version.has_initialize()
          && let Some(context) = tool_catalog_cache_context.take()
 diff --git a/codex-rs/codex-mcp/src/runtime.rs b/codex-rs/codex-mcp/src/runtime.rs
-index aa0079314e..2bbefd4d4d 100644
+index 4eca857913..9dbd95a102 100644
 --- a/codex-rs/codex-mcp/src/runtime.rs
 +++ b/codex-rs/codex-mcp/src/runtime.rs
-@@ -859,6 +859,14 @@ impl McpRuntime {
+@@ -860,6 +860,14 @@ impl McpRuntime {
              .environments_match(selections, ready_environments)
      }
  

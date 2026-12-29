@@ -1,4 +1,4 @@
-From f57c5a88f389863dae8cf3c8a7eb17d3410de4c4 Mon Sep 17 00:00:00 2001
+From dd9ceca70cdc5775ca6382f02fd1658d49476654 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:47:40 +0100
 Subject: [PATCH 1/3] rmcp-client: observe connections and hold stdio
@@ -609,10 +609,10 @@ index 8725f2730e..5c34d1bf69 100644
      assert!(first.recv().await.is_none());
      let delivered = second.recv().await.expect("replacement subscriber");
 diff --git a/codex-rs/rmcp-client/src/lib.rs b/codex-rs/rmcp-client/src/lib.rs
-index 102a96d2d2..c91b09d70a 100644
+index 36c31f557f..62454d15e5 100644
 --- a/codex-rs/rmcp-client/src/lib.rs
 +++ b/codex-rs/rmcp-client/src/lib.rs
-@@ -52,6 +52,7 @@ pub use auth_status::determine_streamable_http_auth_status;
+@@ -53,6 +53,7 @@ pub use auth_status::determine_streamable_http_auth_status;
  pub use auth_status::determine_streamable_http_auth_status_from_credentials;
  pub use auth_status::discover_streamable_http_oauth;
  pub use codex_protocol::protocol::McpAuthStatus;
@@ -620,9 +620,9 @@ index 102a96d2d2..c91b09d70a 100644
  pub use ema_auth::EmaAuthTokenExchangeRequest;
  pub use ema_auth::exchange_ema_auth_token;
  pub use ema_auth_policy::EmaAuthFailure;
-@@ -115,6 +116,8 @@ pub use rmcp_client::RmcpClient;
- pub use rmcp_client::SendElicitation;
- pub use rmcp_client::StreamableHttpBearerToken;
+@@ -119,6 +120,8 @@ pub use rmcp_client::TaskProgress;
+ pub use rmcp_client::ToolCallOptions;
+ pub use rmcp_client::ToolCallTimeout;
  pub use rmcp_client::ToolWithConnectorId;
 +pub use rmcp_client::connection_status::ConnectionPhase;
 +pub use rmcp_client::connection_status::ConnectionStatus;
@@ -630,10 +630,10 @@ index 102a96d2d2..c91b09d70a 100644
  pub use rmcp_client::stdio_restart::StdioRestartPolicy;
  pub use service_error::mcp_error;
 diff --git a/codex-rs/rmcp-client/src/rmcp_client.rs b/codex-rs/rmcp-client/src/rmcp_client.rs
-index 6537df58f4..cd7a1fbec3 100644
+index 0f544cd6e2..440b97e363 100644
 --- a/codex-rs/rmcp-client/src/rmcp_client.rs
 +++ b/codex-rs/rmcp-client/src/rmcp_client.rs
-@@ -118,6 +118,8 @@ use crate::tool_list_changes::track_tool_list_changes;
+@@ -120,6 +120,8 @@ use crate::tool_list_changes::track_tool_list_changes;
  use crate::utils::build_default_headers;
  use codex_config::types::OAuthCredentialsStoreMode;
  
@@ -642,7 +642,7 @@ index 6537df58f4..cd7a1fbec3 100644
  #[path = "session_expiry_transport.rs"]
  mod session_expiry_transport;
  #[path = "stdio_handshake.rs"]
-@@ -507,6 +509,10 @@ pub struct RmcpClient {
+@@ -553,6 +555,10 @@ pub struct RmcpClient {
      tool_list_revision: Arc<AtomicU64>,
      cancel_requests_on_drop: AtomicBool,
      custom_notifications: CustomNotificationTaps,
@@ -653,7 +653,7 @@ index 6537df58f4..cd7a1fbec3 100644
  }
  
  impl RmcpClient {
-@@ -611,6 +617,23 @@ impl RmcpClient {
+@@ -657,6 +663,23 @@ impl RmcpClient {
              .subscribe(method.into(), capability.into(), capacity)
      }
  
@@ -677,7 +677,7 @@ index 6537df58f4..cd7a1fbec3 100644
      pub async fn new_in_process_client(
          factory: Arc<dyn InProcessTransportFactory>,
      ) -> io::Result<Self> {
-@@ -652,6 +675,8 @@ impl RmcpClient {
+@@ -699,6 +722,8 @@ impl RmcpClient {
              tool_list_revision: Arc::default(),
              cancel_requests_on_drop: AtomicBool::new(false),
              custom_notifications: CustomNotificationTaps::default(),
@@ -686,7 +686,7 @@ index 6537df58f4..cd7a1fbec3 100644
          })
      }
  
-@@ -730,6 +755,8 @@ impl RmcpClient {
+@@ -778,6 +803,8 @@ impl RmcpClient {
              tool_list_revision: Arc::default(),
              cancel_requests_on_drop: AtomicBool::new(false),
              custom_notifications: CustomNotificationTaps::default(),
@@ -695,7 +695,7 @@ index 6537df58f4..cd7a1fbec3 100644
          })
      }
  
-@@ -844,6 +871,8 @@ impl RmcpClient {
+@@ -893,6 +920,8 @@ impl RmcpClient {
              tool_list_revision: Arc::default(),
              cancel_requests_on_drop: AtomicBool::new(false),
              custom_notifications: CustomNotificationTaps::default(),
@@ -704,7 +704,7 @@ index 6537df58f4..cd7a1fbec3 100644
          })
      }
  
-@@ -897,6 +926,7 @@ impl RmcpClient {
+@@ -946,6 +975,7 @@ impl RmcpClient {
          if let Some(restart) = &self.stdio_restart {
              restart.mark_ready();
          }
@@ -712,7 +712,7 @@ index 6537df58f4..cd7a1fbec3 100644
  
          if let Some(OAuthRuntime::Legacy(runtime)) = oauth_runtime
              && let Err(error) = runtime.persist_if_needed().await
-@@ -1679,6 +1709,7 @@ impl RmcpClient {
+@@ -1773,6 +1803,7 @@ impl RmcpClient {
              let mut guard = self.state.lock().await;
              std::mem::replace(&mut *guard, ClientState::Closed)
          };
@@ -720,7 +720,7 @@ index 6537df58f4..cd7a1fbec3 100644
  
          let process = match &self.stdio_process {
              Some(slot) => Some(slot.lock().await.close()),
-@@ -1968,18 +1999,21 @@ impl RmcpClient {
+@@ -2062,18 +2093,21 @@ impl RmcpClient {
                      .capture(OrderedByteTransport::new(transport)),
                  Arc::clone(&self.tool_list_revision),
              );
@@ -754,7 +754,7 @@ index 6537df58f4..cd7a1fbec3 100644
          };
          let mut discovery = None;
          let (transport, oauth_runtime, handshake_cleanup, rejection) = match pending_transport {
-@@ -2482,6 +2516,8 @@ impl RmcpClient {
+@@ -2569,6 +2603,8 @@ impl RmcpClient {
              .ok_or_else(|| anyhow!("recovered handshake succeeded but server info was missing"))?;
  
          let oauth_runtime = self.install_ready_session(session).await?;
