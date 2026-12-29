@@ -15,6 +15,11 @@ The extensions are the series listed in [`patches/series`](patches/series).
 Each release lists the patches it contains and the files they change, in its
 notes and in `MODIFICATIONS.md` inside the archive.
 
+To display the [upstream release date](patches/session-release-date/README.md)
+in the session header, set `show_release_date = true` under `[tui]`. To see
+the [account email](patches/status-line-account-email/README.md) next to
+the version, put `"account-email"` after `"codex-version"` in `tui.status_line`.
+
 ## Process status file
 
 While the interactive Codex (the TUI) runs, it keeps a small JSON file that says

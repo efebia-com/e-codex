@@ -10,8 +10,8 @@
 #                upstream tag is open, so a broken build does not rerun every
 #                30 minutes; closing the issue allows the next attempt
 #
-# Prints key=value lines (build, upstream_tag, version, reason), suitable for
-# $GITHUB_OUTPUT.
+# Prints key=value lines (build, upstream_tag, version, reason and, for builds,
+# upstream_release_date), suitable for $GITHUB_OUTPUT.
 
 source "$(dirname "${BASH_SOURCE[0]}")/lib.sh"
 require git
@@ -56,4 +56,11 @@ if [[ "$scheduled" == true ]]; then
   fi
 fi
 
+# Use the publication day in UTC, including for rebuilds of an older tag.
+require curl jq
+release_date="$(
+  github_api "repos/${UPSTREAM_REPO}/releases/tags/${tag}" |
+    jq -er '.published_at | fromdateiso8601 | strftime("%d/%m/%Y")'
+)" || die "cannot read the publication date for ${tag}"
 emit true "$("${scripts}/next-version.sh" "$tag" "$repo")" "building ${tag}"
+printf 'upstream_release_date=%s\n' "$release_date"

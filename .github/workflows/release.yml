@@ -60,6 +60,7 @@ jobs:
     outputs:
       build: ${{ steps.check.outputs.build }}
       upstream_tag: ${{ steps.check.outputs.upstream_tag }}
+      upstream_release_date: ${{ steps.check.outputs.upstream_release_date }}
       version: ${{ steps.check.outputs.version }}
       linux: ${{ steps.targets.outputs.linux }}
       smoke: ${{ steps.targets.outputs.smoke }}
@@ -288,6 +289,7 @@ jobs:
       - name: Build
         env:
           CODEX_DISPLAY_VERSION: ${{ needs.plan.outputs.version }}
+          CODEX_UPSTREAM_RELEASE_DATE: ${{ needs.plan.outputs.upstream_release_date }}
           # Three release rustc processes at a time instead of four: the 0.177.1 build
           # lost its runner after 66 minutes.
           CARGO_BUILD_JOBS: "3"

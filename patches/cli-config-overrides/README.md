@@ -9,6 +9,7 @@ This patch adds them to the list, so each one can still be set for a single run:
 - `mcp_servers.<name>.channel` ([`channels`](../channels/README.md));
 - `mcp_servers.<name>.channel_during_turn` ([`channels-inject`](../channels-inject/README.md));
 - `mcp_servers.<name>.restart_on_exit` ([`mcp-restart`](../mcp-restart/README.md));
+- `tui.show_release_date` ([`session-release-date`](../session-release-date/README.md))
 - `tui.status_line_file` ([`status-line-file`](../status-line-file/README.md));
 - `tui.status_line_style` ([`status-line-compact`](../status-line-compact/README.md)).
 

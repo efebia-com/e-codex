@@ -65,3 +65,9 @@ status-line-compact: -p codex-core --lib config::schema::tests
 status-line-compact: -p codex-config --lib config_toml_deserializes_status_line_style
 
 cli-config-overrides: -p codex-utils-cli --lib extension_keys_are_accepted_as_overrides
+
+status-line-account-email: -p codex-tui status_line
+
+session-release-date: -p codex-tui --lib session_release_date
+session-release-date: -p codex-config --lib session_release_date
+session-release-date: -p codex-core --lib config::schema::tests
