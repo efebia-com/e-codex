@@ -1,0 +1,340 @@
+From 5929e010e999dfa3f8cafa96d69d4c7948eec657 Mon Sep 17 00:00:00 2001
+From: Codex distribution build <build@localhost>
+Date: Tue, 29 Dec 2026 11:25:34 +0100
+Subject: [PATCH] tui: optionally show the upstream publication date in session
+ headers
+
+---
+ codex-rs/config/src/tui_config_tests.rs       |  8 ++++++
+ codex-rs/config/src/types.rs                  |  4 +++
+ codex-rs/core/config.schema.json              |  5 ++++
+ codex-rs/tui/src/app/history_ui.rs            |  1 +
+ codex-rs/tui/src/chatwidget.rs                |  8 ++++--
+ codex-rs/tui/src/chatwidget/constructor.rs    |  3 ++-
+ .../tui/src/chatwidget/rendering_tests.rs     |  6 +++--
+ .../src/chatwidget/tests/history_replay.rs    |  5 +++-
+ codex-rs/tui/src/history_cell/session.rs      | 26 ++++++++++++++++---
+ .../history_cell/session_transcript_tests.rs  | 23 ++++++++++++++++
+ codex-rs/tui/src/startup_draft.rs             | 21 ++++++++-------
+ codex-rs/tui/src/startup_draft_tests.rs       |  7 +++--
+ 12 files changed, 97 insertions(+), 20 deletions(-)
+
+diff --git a/codex-rs/config/src/tui_config_tests.rs b/codex-rs/config/src/tui_config_tests.rs
+index a8256d7cef..544bfeb9d1 100644
+--- a/codex-rs/config/src/tui_config_tests.rs
++++ b/codex-rs/config/src/tui_config_tests.rs
+@@ -36,6 +36,14 @@ fn config_toml_deserializes_model_availability_nux() {
+     );
+ }
+ 
++#[test]
++fn session_release_date_is_opt_in() {
++    let defaults: Tui = toml::from_str("").unwrap();
++    assert!(!defaults.show_release_date);
++    let config: ConfigToml = toml::from_str("[tui]\nshow_release_date = true").unwrap();
++    assert!(config.tui.unwrap().show_release_date);
++}
++
+ #[test]
+ fn config_toml_deserializes_status_line_use_colors_disabled() {
+     let toml = r#"
+diff --git a/codex-rs/config/src/types.rs b/codex-rs/config/src/types.rs
+index 1644d55b56..7033413615 100644
+--- a/codex-rs/config/src/types.rs
++++ b/codex-rs/config/src/types.rs
+@@ -1033,6 +1033,10 @@ pub struct Tui {
+     #[serde(default = "default_true")]
+     pub show_tooltips: bool,
+ 
++    /// Show the upstream release date in the session header when the build supplies it.
++    #[serde(default)]
++    pub show_release_date: bool,
++
+     /// Show informational notices about connected app server version differences.
+     /// Defaults to `true`; this does not control compatibility errors or version status.
+     #[serde(default = "default_true")]
+diff --git a/codex-rs/core/config.schema.json b/codex-rs/core/config.schema.json
+index 8c3bc898c9..7e67f56fe2 100644
+--- a/codex-rs/core/config.schema.json
++++ b/codex-rs/core/config.schema.json
+@@ -6308,6 +6308,11 @@
+           "default": null,
+           "description": "Preferred layout for resume/fork session picker results."
+         },
++        "show_release_date": {
++          "default": false,
++          "description": "Show the upstream release date in the session header when the build supplies it.",
++          "type": "boolean"
++        },
+         "show_server_version_notice": {
+           "default": true,
+           "description": "Show informational notices about connected app server version differences. Defaults to `true`; this does not control compatibility errors or version status.",
+diff --git a/codex-rs/tui/src/app/history_ui.rs b/codex-rs/tui/src/app/history_ui.rs
+index f65f70c7e3..1d9bcbce97 100644
+--- a/codex-rs/tui/src/app/history_ui.rs
++++ b/codex-rs/tui/src/app/history_ui.rs
+@@ -185,6 +185,7 @@ impl App {
+             version,
+         )
+         .with_yolo_mode(history_cell::is_yolo_mode(&self.config))
++        .with_release_date(self.local_settings.tui.show_release_date)
+     }
+ 
+     pub(super) fn clear_ui_header_lines(&self, width: u16) -> Vec<Line<'static>> {
+diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
+index 71d672d644..2f8b420b9e 100644
+--- a/codex-rs/tui/src/chatwidget.rs
++++ b/codex-rs/tui/src/chatwidget.rs
+@@ -1715,7 +1715,10 @@ impl ChatWidget {
+     }
+ 
+     /// Build a placeholder header cell while the session is configuring.
+-    fn placeholder_session_header_cell(config: &Config) -> Box<dyn HistoryCell> {
++    fn placeholder_session_header_cell(
++        config: &Config,
++        show_release_date: bool,
++    ) -> Box<dyn HistoryCell> {
+         Box::new(
+             history_cell::SessionHeaderHistoryCell::new(
+                 DEFAULT_MODEL_DISPLAY_NAME.to_string(),
+@@ -1723,7 +1726,8 @@ impl ChatWidget {
+                 config.cwd.to_path_buf(),
+                 CODEX_DISPLAY_VERSION,
+             )
+-            .with_yolo_mode(history_cell::is_yolo_mode(config)),
++            .with_yolo_mode(history_cell::is_yolo_mode(config))
++            .with_release_date(show_release_date),
+         )
+     }
+ 
+diff --git a/codex-rs/tui/src/chatwidget/constructor.rs b/codex-rs/tui/src/chatwidget/constructor.rs
+index 0b1b13d221..2aef62c4ef 100644
+--- a/codex-rs/tui/src/chatwidget/constructor.rs
++++ b/codex-rs/tui/src/chatwidget/constructor.rs
+@@ -129,7 +129,8 @@ impl ChatWidget {
+         };
+ 
+         let empty_state_animation = crate::empty_state_animation::EmptyStateAnimation::default();
+-        let header = Self::placeholder_session_header_cell(&config);
++        let header =
++            Self::placeholder_session_header_cell(&config, local_settings.tui.show_release_date);
+         let active_cell = Some(header);
+ 
+         let current_cwd = PathUri::from_abs_path(&config.cwd);
+diff --git a/codex-rs/tui/src/chatwidget/rendering_tests.rs b/codex-rs/tui/src/chatwidget/rendering_tests.rs
+index 6817d7c3e1..3eb47a696b 100644
+--- a/codex-rs/tui/src/chatwidget/rendering_tests.rs
++++ b/codex-rs/tui/src/chatwidget/rendering_tests.rs
+@@ -380,8 +380,10 @@ fn active_transcript_preserves_clipped_markdown_hyperlinks() {
+ #[tokio::test]
+ async fn initial_session_header_starts_at_the_top_of_the_viewport() {
+     let (mut widget, _sender, _events, _operations) = make_chatwidget_manual_with_sender().await;
+-    widget.transcript.active_cell =
+-        Some(ChatWidget::placeholder_session_header_cell(&widget.config));
++    widget.transcript.active_cell = Some(ChatWidget::placeholder_session_header_cell(
++        &widget.config,
++        widget.local_settings.tui.show_release_date,
++    ));
+ 
+     let frame = render_frame(&widget, /*width*/ 48);
+     let header = frame
+diff --git a/codex-rs/tui/src/chatwidget/tests/history_replay.rs b/codex-rs/tui/src/chatwidget/tests/history_replay.rs
+index 675c698ef1..858ed6ba7f 100644
+--- a/codex-rs/tui/src/chatwidget/tests/history_replay.rs
++++ b/codex-rs/tui/src/chatwidget/tests/history_replay.rs
+@@ -93,7 +93,10 @@ async fn resumed_initial_messages_render_history() {
+     chat.show_welcome_banner = false;
+     chat.local_settings.tui.show_tooltips = false;
+     chat.config.cwd = configured.cwd.to_abs_path().ok().unwrap();
+-    chat.transcript.active_cell = Some(ChatWidget::placeholder_session_header_cell(&chat.config));
++    chat.transcript.active_cell = Some(ChatWidget::placeholder_session_header_cell(
++        &chat.config,
++        chat.local_settings.tui.show_release_date,
++    ));
+     configured.thread_id = ThreadId::new();
+     chat.handle_thread_session(configured);
+     assert!(chat.daybreak_enabled);
+diff --git a/codex-rs/tui/src/history_cell/session.rs b/codex-rs/tui/src/history_cell/session.rs
+index d9e5208e0d..2b1cff9c86 100644
+--- a/codex-rs/tui/src/history_cell/session.rs
++++ b/codex-rs/tui/src/history_cell/session.rs
+@@ -211,7 +211,8 @@ pub(crate) fn new_session_info(
+     .with_yolo_mode(has_yolo_permissions(
+         session.approval_policy,
+         &session.permission_profile,
+-    ));
++    ))
++    .with_release_date(local_settings.tui.show_release_date);
+     let mut parts: Vec<Box<dyn HistoryCell>> = vec![Box::new(header)];
+ 
+     if !is_first_event {
+@@ -318,6 +319,7 @@ impl HistoryCell for ClearScreenHeader {
+ #[derive(Debug)]
+ pub(crate) struct SessionHeaderHistoryCell {
+     version: &'static str,
++    release_date: Option<&'static str>,
+     model: String,
+     reasoning_effort: Option<ReasoningEffortConfig>,
+     directory: PathBuf,
+@@ -333,6 +335,7 @@ impl SessionHeaderHistoryCell {
+     ) -> Self {
+         Self {
+             version,
++            release_date: None,
+             model,
+             reasoning_effort,
+             directory,
+@@ -345,6 +348,12 @@ impl SessionHeaderHistoryCell {
+         self
+     }
+ 
++    pub(crate) fn with_release_date(mut self, enabled: bool) -> Self {
++        self.release_date =
++            option_env!("CODEX_UPSTREAM_RELEASE_DATE").filter(|date| enabled && !date.is_empty());
++        self
++    }
++
+     fn format_directory(&self, max_width: Option<usize>) -> String {
+         Self::format_directory_inner(&self.directory, max_width)
+     }
+@@ -384,9 +393,16 @@ impl HistoryCell for SessionHeaderHistoryCell {
+         let width = usize::from(width);
+         let mut title = vec!["  ".into()];
+         title.extend(codex_title(self.version));
++        let mut title = Line::from(title);
++        if let Some(date) = self.release_date {
++            let suffix = format!(" ({date})");
++            if line_width(&title) + display_width(&suffix) <= width {
++                title.push_span(suffix.dim());
++            }
++        }
+         let mut lines = vec![
+             Line::default(),
+-            Line::from(title),
++            title,
+             Line::from(vec![
+                 "     ".into(),
+                 self.format_directory(Some(width.saturating_sub(/*rhs*/ 5)))
+@@ -406,8 +422,12 @@ impl HistoryCell for SessionHeaderHistoryCell {
+     }
+ 
+     fn raw_lines(&self) -> Vec<Line<'static>> {
++        let mut title = Line::from(format!("OpenAI Codex (v{})", self.version));
++        if let Some(date) = self.release_date {
++            title.push_span(format!(" ({date})"));
++        }
+         let mut lines = vec![
+-            Line::from(format!("OpenAI Codex (v{})", self.version)),
++            title,
+             Line::from(format!(
+                 "model: {}{}",
+                 self.model,
+diff --git a/codex-rs/tui/src/history_cell/session_transcript_tests.rs b/codex-rs/tui/src/history_cell/session_transcript_tests.rs
+index 264c76833a..ad5f4a31bc 100644
+--- a/codex-rs/tui/src/history_cell/session_transcript_tests.rs
++++ b/codex-rs/tui/src/history_cell/session_transcript_tests.rs
+@@ -11,6 +11,29 @@ use ratatui::buffer::Buffer;
+ use ratatui::layout::Rect;
+ use std::sync::Arc;
+ 
++#[test]
++fn session_release_date_preserves_the_version_on_narrow_terminals() {
++    let mut header = SessionHeaderHistoryCell::new(
++        "model".into(),
++        /*reasoning_effort*/ None,
++        PathBuf::from("workspace"),
++        "1.2.3",
++    )
++    .with_release_date(/*enabled*/ false);
++    let title = "  >_ OpenAI Codex (v1.2.3)";
++    assert_eq!(header.display_lines(80)[1].to_string(), title);
++
++    header.release_date = Some("09/03/2026");
++    let dated = format!("{title} (09/03/2026)");
++    let width = dated.len() as u16;
++    assert_eq!(header.display_lines(width)[1].to_string(), dated);
++    assert_eq!(header.display_lines(width - 1)[1].to_string(), title);
++    assert_eq!(
++        header.raw_lines()[0].to_string(),
++        "OpenAI Codex (v1.2.3) (09/03/2026)"
++    );
++}
++
+ #[test]
+ fn wheel_at_hidden_session_header_keeps_the_loaded_message_anchor() {
+     let header: Arc<dyn HistoryCell> = Arc::new(SessionInfoCell(CompositeHistoryCell {
+diff --git a/codex-rs/tui/src/startup_draft.rs b/codex-rs/tui/src/startup_draft.rs
+index 3825a2a0d5..b43cbee21d 100644
+--- a/codex-rs/tui/src/startup_draft.rs
++++ b/codex-rs/tui/src/startup_draft.rs
+@@ -215,7 +215,7 @@ impl StartupDraftPump {
+         ) {
+             blossom.start_fresh();
+         }
+-        let header = startup_session_header(/*cwd*/ None);
++        let header = startup_session_header(/*cwd*/ None, /*show_release_date*/ false);
+         Self {
+             command_center: None,
+             header,
+@@ -349,7 +349,7 @@ impl StartupDraftPump {
+         self.motion = crate::motion::MotionMode::from_animations_enabled(
+             local_settings.tui.animations && local_settings.tui.effects.welcome,
+         );
+-        self.header = startup_session_header(Some(cwd));
++        self.header = startup_session_header(Some(cwd), local_settings.tui.show_release_date);
+         self.bottom_pane.set_status_line_enabled(
+             local_settings
+                 .tui
+@@ -609,14 +609,17 @@ impl StartupDraftPump {
+     }
+ }
+ 
+-fn startup_session_header(cwd: Option<&Path>) -> Box<dyn HistoryCell> {
++fn startup_session_header(cwd: Option<&Path>, show_release_date: bool) -> Box<dyn HistoryCell> {
+     // Execution permissions are unknown until the server initializes the thread.
+-    Box::new(history_cell::SessionHeaderHistoryCell::new(
+-        "loading".to_string(),
+-        /*reasoning_effort*/ None,
+-        cwd.map_or_else(|| PathBuf::from("loading"), Path::to_path_buf),
+-        CODEX_DISPLAY_VERSION,
+-    ))
++    Box::new(
++        history_cell::SessionHeaderHistoryCell::new(
++            "loading".to_string(),
++            /*reasoning_effort*/ None,
++            cwd.map_or_else(|| PathBuf::from("loading"), Path::to_path_buf),
++            CODEX_DISPLAY_VERSION,
++        )
++        .with_release_date(show_release_date),
++    )
+ }
+ 
+ fn startup_draft_renderable<'a>(
+diff --git a/codex-rs/tui/src/startup_draft_tests.rs b/codex-rs/tui/src/startup_draft_tests.rs
+index e52da01022..f221f87903 100644
+--- a/codex-rs/tui/src/startup_draft_tests.rs
++++ b/codex-rs/tui/src/startup_draft_tests.rs
+@@ -30,7 +30,7 @@ where
+     let (tx, rx) = unbounded_channel();
+     let mut blossom = crate::empty_state_animation::EmptyStateAnimation::default();
+     blossom.start_fresh();
+-    let header = startup_session_header(/*cwd*/ None);
++    let header = startup_session_header(/*cwd*/ None, /*show_release_date*/ false);
+     StartupDraftPump {
+         command_center: None,
+         header,
+@@ -214,7 +214,10 @@ fn startup_draft_renders_full_empty_and_multiline_composer_frames() {
+         let mut pump = startup_test_pump(std::iter::empty());
+         pump.session_action = session_action;
+         if label == "configured" {
+-            pump.header = startup_session_header(Some(std::path::Path::new("workspace")));
++            pump.header = startup_session_header(
++                Some(std::path::Path::new("workspace")),
++                /*show_release_date*/ false,
++            );
+         }
+         pump.bottom_pane
+             .set_composer_text(text.to_string(), Vec::new(), Vec::new());
+-- 
+2.53.0
+

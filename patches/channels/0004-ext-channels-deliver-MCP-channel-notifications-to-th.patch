@@ -1,4 +1,4 @@
-From 1cbd0092771de45769d93629e60bbfcdd6818e55 Mon Sep 17 00:00:00 2001
+From 8d4633a7f9f33df939c826a81f82ed87e1350f73 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Mon, 16 Nov 2026 14:38:12 +0100
 Subject: [PATCH 4/4] ext/channels: deliver MCP channel notifications to the
@@ -29,7 +29,7 @@ for sub-agents and other non-root threads.
  create mode 100644 codex-rs/ext/channels/tests/lifecycle.rs
 
 diff --git a/codex-rs/Cargo.toml b/codex-rs/Cargo.toml
-index 08dc6c5bc2..82b61135d3 100644
+index befcebb4a4..d79f83caad 100644
 --- a/codex-rs/Cargo.toml
 +++ b/codex-rs/Cargo.toml
 @@ -69,6 +69,7 @@ members = [
@@ -40,7 +40,7 @@ index 08dc6c5bc2..82b61135d3 100644
      "ext/git-attribution",
      "ext/guardian-reviewer",
      "ext/guardian-v2",
-@@ -283,6 +284,7 @@ codex-memories-read = { path = "memories/read" }
+@@ -284,6 +285,7 @@ codex-memories-read = { path = "memories/read" }
  codex-memories-write = { path = "memories/write" }
  codex-mcp = { path = "codex-mcp" }
  codex-mcp-extension = { path = "ext/mcp" }
@@ -49,10 +49,10 @@ index 08dc6c5bc2..82b61135d3 100644
  codex-models-manager = { path = "models-manager" }
  codex-mxc-sandbox = { path = "mxc-sandbox" }
 diff --git a/codex-rs/app-server/Cargo.toml b/codex-rs/app-server/Cargo.toml
-index a050343dbd..06cf4a2f73 100644
+index 7b561c1b22..2955037b0d 100644
 --- a/codex-rs/app-server/Cargo.toml
 +++ b/codex-rs/app-server/Cargo.toml
-@@ -85,6 +85,7 @@ codex-websocket-auth = { workspace = true }
+@@ -84,6 +84,7 @@ codex-websocket-auth = { workspace = true }
  codex-memories-write = { workspace = true }
  codex-mcp = { workspace = true }
  codex-mcp-extension = { workspace = true }
@@ -61,10 +61,10 @@ index a050343dbd..06cf4a2f73 100644
  codex-model-provider-info = { workspace = true }
  codex-models-manager = { workspace = true }
 diff --git a/codex-rs/app-server/src/extensions.rs b/codex-rs/app-server/src/extensions.rs
-index cd975480ca..fdbec53d27 100644
+index f698a84a2b..a798d95624 100644
 --- a/codex-rs/app-server/src/extensions.rs
 +++ b/codex-rs/app-server/src/extensions.rs
-@@ -92,6 +92,7 @@ pub(crate) fn thread_extensions(
+@@ -93,6 +93,7 @@ pub(crate) fn thread_extensions(
      }
      codex_history_notes_extension::install(&mut builder, auth_manager.clone());
      crate::install_agent_message_board(&mut builder, thread_manager.clone());

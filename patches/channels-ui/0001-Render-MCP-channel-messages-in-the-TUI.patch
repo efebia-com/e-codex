@@ -1,4 +1,4 @@
-From 695050d449d76a0757afad4db622335d5259eed1 Mon Sep 17 00:00:00 2001
+From dee68e961975a7e1fd2cb54f20ed8bb565f8d059 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Thu, 19 Nov 2026 15:28:32 +0100
 Subject: [PATCH] Render MCP channel messages in the TUI
@@ -19,7 +19,7 @@ Subject: [PATCH] Render MCP channel messages in the TUI
  codex-rs/tui/src/transcript_view/copy_mode.rs |   1 +
  codex-rs/tui/src/transcript_view/layout.rs    |   6 +-
  .../tui/src/transcript_view/prompt_header.rs  |   9 ++
- 15 files changed, 410 insertions(+), 11 deletions(-)
+ 15 files changed, 411 insertions(+), 10 deletions(-)
  create mode 100644 codex-rs/tui/src/history_cell/channel.rs
  create mode 100644 codex-rs/tui/src/history_cell/channel_tests.rs
 
@@ -44,10 +44,10 @@ index 81f0b41940..13d56b67e7 100644
  ratatui = { workspace = true, features = [
      "scrolling-regions",
 diff --git a/codex-rs/tui/src/chatwidget.rs b/codex-rs/tui/src/chatwidget.rs
-index 28990af585..6ab3e9ad8c 100644
+index c31684bb8f..1aee794e43 100644
 --- a/codex-rs/tui/src/chatwidget.rs
 +++ b/codex-rs/tui/src/chatwidget.rs
-@@ -1474,7 +1474,8 @@ impl ChatWidget {
+@@ -1489,7 +1489,8 @@ impl ChatWidget {
          }
          let cloud_items = self.mention_projection().annotate(items);
          let items = cloud_items.as_deref().unwrap_or(items);
@@ -57,7 +57,7 @@ index 28990af585..6ab3e9ad8c 100644
          if from_replay {
              if self.review.is_review_mode {
                  return;
-@@ -1575,7 +1576,8 @@ impl ChatWidget {
+@@ -1604,7 +1605,8 @@ impl ChatWidget {
                      display.remote_image_urls,
                  )
                  .with_async_replies(display.replies, self.config.cwd.as_path())
@@ -68,40 +68,37 @@ index 28990af585..6ab3e9ad8c 100644
          }
      }
 diff --git a/codex-rs/tui/src/chatwidget/tool_lifecycle.rs b/codex-rs/tui/src/chatwidget/tool_lifecycle.rs
-index 443b3a50cb..b78749aafe 100644
+index 2345db46c6..fff2f6962a 100644
 --- a/codex-rs/tui/src/chatwidget/tool_lifecycle.rs
 +++ b/codex-rs/tui/src/chatwidget/tool_lifecycle.rs
-@@ -223,11 +223,13 @@ impl ChatWidget {
-             return;
-         }
-         self.flush_active_cell();
--        self.transcript.active_cell = Some(Box::new(history_cell::new_active_mcp_tool_call(
-+        let cell = history_cell::new_active_mcp_tool_call(
+@@ -244,7 +244,8 @@ impl ChatWidget {
              id,
              invocation,
              self.local_settings.tui.animations && self.local_settings.tui.effects.progress,
--        )));
+-        );
 +        )
 +        .with_channel_presentation(Some(&self.config));
-+        self.transcript.active_cell = Some(Box::new(cell));
+         if self.read_only_history {
+             call.freeze_snapshot();
+         }
+@@ -361,7 +362,11 @@ impl ChatWidget {
+             }
+         } else {
+             // Replay may deliver only the completed item.
+-            self.add_to_history(history.into_cell());
++            self.add_to_history(
++                history
++                    .into_cell()
++                    .with_channel_presentation(Some(&self.config)),
++            );
+         }
          self.bump_active_cell_revision();
          self.request_redraw();
-     }
-@@ -270,7 +272,8 @@ impl ChatWidget {
-                     id,
-                     invocation,
-                     self.local_settings.tui.animations && self.local_settings.tui.effects.progress,
--                );
-+                )
-+                .with_channel_presentation(Some(&self.config));
-                 cell.complete(duration, result);
-                 self.transcript.active_cell = Some(Box::new(cell));
-             }
 diff --git a/codex-rs/tui/src/chatwidget/user_messages.rs b/codex-rs/tui/src/chatwidget/user_messages.rs
-index d315ccda19..aa6bdeb6a1 100644
+index 94e05e8f5b..1d412a2a33 100644
 --- a/codex-rs/tui/src/chatwidget/user_messages.rs
 +++ b/codex-rs/tui/src/chatwidget/user_messages.rs
-@@ -16,6 +16,7 @@ use crate::bottom_pane::CommandPrefixHandling;
+@@ -17,6 +17,7 @@ use crate::bottom_pane::CommandPrefixHandling;
  use crate::bottom_pane::LocalImageAttachment;
  use crate::bottom_pane::MentionBinding;
  use crate::bottom_pane::QueuedInputAction;
@@ -109,15 +106,15 @@ index d315ccda19..aa6bdeb6a1 100644
  use codex_app_server_protocol::ImageReference;
  use codex_app_server_protocol::TextElement as AppServerTextElement;
  use codex_app_server_protocol::UserInput;
-@@ -656,6 +657,7 @@ pub(super) fn merge_user_messages_with_history_record(
+@@ -673,6 +674,7 @@ pub(super) fn merge_user_messages_with_history_record(
  #[derive(Clone, Debug, PartialEq)]
  pub(crate) struct UserMessageDisplay {
      pub(crate) message: String,
 +    pub(super) channel_messages: Option<ChannelMessages>,
      // Keep distinct replies distinct when their visible question and answer text match.
      pub(super) replies: Vec<crate::async_question_reply::AsyncQuestionReply>,
-     pub(crate) remote_image_urls: Vec<String>,
-@@ -996,6 +998,7 @@ impl ChatWidget {
+     pub(crate) remote_image_urls: Vec<Arc<str>>,
+@@ -1020,6 +1022,7 @@ impl ChatWidget {
          if let Some(replies) = replies.or_else(|| crate::async_question_reply::parse(message)) {
              return UserMessageDisplay {
                  message: crate::async_question_reply::display_replies(&replies),
@@ -125,7 +122,7 @@ index d315ccda19..aa6bdeb6a1 100644
                  replies,
                  text_elements: Vec::new(),
                  local_images,
-@@ -1024,6 +1027,7 @@ impl ChatWidget {
+@@ -1048,6 +1051,7 @@ impl ChatWidget {
  
          UserMessageDisplay {
              message: message.to_string(),
@@ -375,7 +372,7 @@ index 0000000000..14121463fe
 +    }
 +}
 diff --git a/codex-rs/tui/src/history_cell/mcp.rs b/codex-rs/tui/src/history_cell/mcp.rs
-index 3180c5c498..defd102a25 100644
+index e6dd371490..6062ca47b6 100644
 --- a/codex-rs/tui/src/history_cell/mcp.rs
 +++ b/codex-rs/tui/src/history_cell/mcp.rs
 @@ -4,6 +4,7 @@
@@ -385,18 +382,18 @@ index 3180c5c498..defd102a25 100644
 +use super::channel::channel_lines;
  use super::*;
  use crate::line_truncation::truncate_line_with_ellipsis_if_overflow;
- 
-@@ -56,6 +57,7 @@ pub(crate) struct McpToolCallCell {
-     duration: Option<Duration>,
+ use crate::tool_output::MAX_PREVIEW_LINE_BYTES;
+@@ -64,6 +65,7 @@ pub(crate) struct McpToolCallCell {
      result: Option<Result<McpToolResult, String>>,
+     frozen: bool,
      animations_enabled: bool,
 +    channel_send: bool,
  }
  
  #[derive(Debug, Clone)]
-@@ -99,9 +101,38 @@ impl McpToolCallCell {
-             duration: None,
+@@ -109,9 +111,38 @@ impl McpToolCallCell {
              result: None,
+             frozen: false,
              animations_enabled,
 +            channel_send: false,
          }
@@ -433,7 +430,7 @@ index 3180c5c498..defd102a25 100644
      pub(crate) fn call_id(&self) -> &str {
          &self.call_id
      }
-@@ -144,6 +175,27 @@ impl McpToolCallCell {
+@@ -171,6 +202,27 @@ impl McpToolCallCell {
          }
      }
  
@@ -461,7 +458,7 @@ index 3180c5c498..defd102a25 100644
      fn render_hyperlink_lines(
          &self,
          width: u16,
-@@ -352,6 +404,9 @@ impl McpToolCallCell {
+@@ -382,6 +434,9 @@ impl McpToolCallCell {
  
  impl HistoryCell for McpToolCallCell {
      fn tool_call_labels(&self) -> Vec<String> {
@@ -471,7 +468,7 @@ index 3180c5c498..defd102a25 100644
          let verb = match self.success() {
              Some(true) => "Called",
              Some(false) => "Failed",
-@@ -365,7 +420,8 @@ impl HistoryCell for McpToolCallCell {
+@@ -400,7 +455,8 @@ impl HistoryCell for McpToolCallCell {
      }
  
      fn compact_hyperlink_lines(&self, width: u16) -> Vec<HyperlinkLine> {
@@ -481,7 +478,7 @@ index 3180c5c498..defd102a25 100644
      }
  
      fn display_lines(&self, width: u16) -> Vec<Line<'static>> {
-@@ -377,7 +433,8 @@ impl HistoryCell for McpToolCallCell {
+@@ -412,7 +468,8 @@ impl HistoryCell for McpToolCallCell {
      }
  
      fn display_hyperlink_lines(&self, width: u16) -> Vec<HyperlinkLine> {
@@ -568,10 +565,10 @@ index 077a2077d1..e35465d1fe 100644
  fn mcp_inventory_connection_states() {
      use McpServerConnectionStatus as Status;
 diff --git a/codex-rs/tui/src/history_cell/messages.rs b/codex-rs/tui/src/history_cell/messages.rs
-index db0af190a6..bbecb3792d 100644
+index a4d1ad0809..850150a926 100644
 --- a/codex-rs/tui/src/history_cell/messages.rs
 +++ b/codex-rs/tui/src/history_cell/messages.rs
-@@ -36,6 +36,7 @@ enum UserMessageKind {
+@@ -37,6 +37,7 @@ enum UserMessageKind {
      #[default]
      Typed,
      Spoken,
@@ -579,7 +576,7 @@ index db0af190a6..bbecb3792d 100644
      /// Render each submitted answer as Markdown beneath its question caption.
      AsyncReplies {
          /// Keep the decoded pairs so the two-row limit applies only to question captions.
-@@ -135,6 +136,20 @@ impl UserHistoryCell {
+@@ -136,6 +137,20 @@ impl UserHistoryCell {
          self
      }
  
@@ -600,7 +597,7 @@ index db0af190a6..bbecb3792d 100644
      pub(crate) fn with_async_replies(
          mut self,
          replies: Vec<AsyncQuestionReply>,
-@@ -201,6 +216,9 @@ impl HistoryCell for UserHistoryCell {
+@@ -202,6 +217,9 @@ impl HistoryCell for UserHistoryCell {
      }
  
      fn transcript_hyperlink_lines(&self, width: u16) -> Vec<HyperlinkLine> {
@@ -611,7 +608,7 @@ index db0af190a6..bbecb3792d 100644
          // Speech transcripts can begin with whitespace; the marker already supplies its separator.
          let message = if self.is_spoken() {
 diff --git a/codex-rs/tui/src/history_cell/mod.rs b/codex-rs/tui/src/history_cell/mod.rs
-index 2d88841a02..b2bab57687 100644
+index 837760c125..f26dc5fb74 100644
 --- a/codex-rs/tui/src/history_cell/mod.rs
 +++ b/codex-rs/tui/src/history_cell/mod.rs
 @@ -101,6 +101,7 @@ mod approvals;
@@ -619,7 +616,7 @@ index 2d88841a02..b2bab57687 100644
  mod async_replies;
  mod base;
 +mod channel;
- mod delegated_message;
+ mod delivered_prompt;
  mod dynamic;
  mod exec;
 @@ -123,6 +124,7 @@ pub(crate) use activity_details::ActivityDetails;
@@ -627,14 +624,14 @@ index 2d88841a02..b2bab57687 100644
  pub(crate) use approvals::*;
  pub(crate) use base::*;
 +pub(crate) use channel::ChannelMessages;
- pub(crate) use delegated_message::DelegatedMessageCell;
+ pub(crate) use delivered_prompt::DeliveredPromptCell;
  pub(crate) use dynamic::DynamicToolCallCell;
  pub(crate) use exec::*;
 diff --git a/codex-rs/tui/src/history_cell/tests.rs b/codex-rs/tui/src/history_cell/tests.rs
-index 4440f9f64c..ec5e39f05d 100644
+index 28f3419a76..f4f74feff1 100644
 --- a/codex-rs/tui/src/history_cell/tests.rs
 +++ b/codex-rs/tui/src/history_cell/tests.rs
-@@ -111,7 +111,7 @@ fn local_daemon_version_notice_snapshot() {
+@@ -112,7 +112,7 @@ fn local_daemon_version_notice_snapshot() {
      }
  }
  
@@ -644,7 +641,7 @@ index 4440f9f64c..ec5e39f05d 100644
      ConfigBuilder::default()
          .codex_home(codex_home.clone())
 diff --git a/codex-rs/tui/src/thread_transcript.rs b/codex-rs/tui/src/thread_transcript.rs
-index 8ee9efba27..640e6e7ac1 100644
+index 448fbe252c..afe4bd469b 100644
 --- a/codex-rs/tui/src/thread_transcript.rs
 +++ b/codex-rs/tui/src/thread_transcript.rs
 @@ -211,7 +211,7 @@ pub(crate) fn thread_items_to_transcript_cells(

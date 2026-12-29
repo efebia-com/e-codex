@@ -1,4 +1,4 @@
-From 0a6503958cb94ae8f33c26edfdf24f21f4e7ac4d Mon Sep 17 00:00:00 2001
+From 0ba5120570d56f1b791f46e220889d4f5e41598c Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 19:47:40 +0100
 Subject: [PATCH 3/3] mcp: fence the input of channel servers
@@ -1064,7 +1064,7 @@ index 944a64abf8..ce487e0d86 100644
              }
          );
 diff --git a/codex-rs/codex-mcp/src/lib.rs b/codex-rs/codex-mcp/src/lib.rs
-index 932379ab7e..2eda8a960d 100644
+index acd4119aa5..a27d1a2f13 100644
 --- a/codex-rs/codex-mcp/src/lib.rs
 +++ b/codex-rs/codex-mcp/src/lib.rs
 @@ -11,6 +11,13 @@ pub use channel::ChannelNotification;
@@ -1081,7 +1081,7 @@ index 932379ab7e..2eda8a960d 100644
  pub use client_capabilities::client_mcp_extensions;
  pub use client_tool_catalog::CodexAppsToolSnapshot;
  pub use codex_rmcp_client::McpProtocolMode;
-@@ -138,6 +145,7 @@ mod binding;
+@@ -139,6 +146,7 @@ mod binding;
  pub(crate) mod binding_clients;
  mod catalog;
  mod channel;
@@ -1133,10 +1133,10 @@ index bff83f9803..357ce67185 100644
  
      let requested_capabilities = params.capabilities.clone();
 diff --git a/codex-rs/codex-mcp/src/runtime.rs b/codex-rs/codex-mcp/src/runtime.rs
-index d7bc3f4909..7e1887b80a 100644
+index 4bef7c0eba..18947a3bdd 100644
 --- a/codex-rs/codex-mcp/src/runtime.rs
 +++ b/codex-rs/codex-mcp/src/runtime.rs
-@@ -868,6 +868,18 @@ impl McpRuntime {
+@@ -869,6 +869,18 @@ impl McpRuntime {
          self.elicitation_router.channels.take_receiver()
      }
  

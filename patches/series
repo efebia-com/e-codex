@@ -18,3 +18,5 @@ cli-display-version
 channels-ui
 status-line-compact
 cli-config-overrides
+status-line-account-email
+session-release-date

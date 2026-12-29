@@ -1,4 +1,4 @@
-From 7d2c80b984380a50303dd839913be867195f0585 Mon Sep 17 00:00:00 2001
+From c00e6997e1e5a4af6d723031f23dffb339b197b9 Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Tue, 17 Nov 2026 11:52:56 +0100
 Subject: [PATCH] app-server: test opted-in MCP process restarts

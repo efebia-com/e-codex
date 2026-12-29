@@ -1,4 +1,4 @@
-From 1440362553c93868cda42bd2b8bb63fcf470cb36 Mon Sep 17 00:00:00 2001
+From 79e20a9af5ae8fce3ee92816f11c463a60b49e9c Mon Sep 17 00:00:00 2001
 From: Calogero Mandracchia <calogero@efebia.com>
 Date: Fri, 11 Dec 2026 10:34:15 +0100
 Subject: [PATCH] cli: accept the extension config keys in -c overrides
@@ -8,17 +8,17 @@ keys introduced by the extensions (mcp_servers.<name>.channel,
 channel_during_turn and restart_on_exit, tui.status_line_file and
 tui.status_line_style), so they can be set per launch as before.
 ---
- .../cli/src/extension_overrides_tests.rs      | 29 +++++++++++++++++++
- codex-rs/utils/cli/src/legacy_fields.rs       | 10 +++++--
- 2 files changed, 36 insertions(+), 3 deletions(-)
+ .../cli/src/extension_overrides_tests.rs      | 31 +++++++++++++++++++
+ codex-rs/utils/cli/src/legacy_fields.rs       | 12 ++++---
+ 2 files changed, 39 insertions(+), 4 deletions(-)
  create mode 100644 codex-rs/utils/cli/src/extension_overrides_tests.rs
 
 diff --git a/codex-rs/utils/cli/src/extension_overrides_tests.rs b/codex-rs/utils/cli/src/extension_overrides_tests.rs
 new file mode 100644
-index 0000000000..0ed78b2a52
+index 0000000000..7666e51e8e
 --- /dev/null
 +++ b/codex-rs/utils/cli/src/extension_overrides_tests.rs
-@@ -0,0 +1,29 @@
+@@ -0,0 +1,31 @@
 +use crate::CliConfigOverrides;
 +use pretty_assertions::assert_eq;
 +use std::collections::BTreeSet;
@@ -31,6 +31,7 @@ index 0000000000..0ed78b2a52
 +            "mcp_servers.local.channel_during_turn=true",
 +            "mcp_servers.local.restart_on_exit=true",
 +            "mcp_servers = { other = { channel = true, restart_on_exit = true } }",
++            "tui.show_release_date=true",
 +            "tui.status_line_file='/tmp/status.json'",
 +            "tui.status_line_style='compact'",
 +        ]
@@ -43,13 +44,14 @@ index 0000000000..0ed78b2a52
 +            "mcp_servers.*.channel".to_string(),
 +            "mcp_servers.*.channel_during_turn".to_string(),
 +            "mcp_servers.*.restart_on_exit".to_string(),
++            "tui.show_release_date".to_string(),
 +            "tui.status_line_file".to_string(),
 +            "tui.status_line_style".to_string(),
 +        ])
 +    );
 +}
 diff --git a/codex-rs/utils/cli/src/legacy_fields.rs b/codex-rs/utils/cli/src/legacy_fields.rs
-index 4a6d5cc427..7d064a7b80 100644
+index eb2bb6ded5..ccd370fc88 100644
 --- a/codex-rs/utils/cli/src/legacy_fields.rs
 +++ b/codex-rs/utils/cli/src/legacy_fields.rs
 @@ -226,9 +226,9 @@ pub(super) fn fields(path: &str) -> &'static str {
@@ -64,11 +66,13 @@ index 4a6d5cc427..7d064a7b80 100644
              startup_readiness startup_timeout_ms startup_timeout_sec supports_parallel_tool_calls
              tool_input_schema_max_bytes tool_timeout_sec tools url",
          "mcp_servers.*.env_vars" => "name source",
-@@ -311,7 +311,7 @@ pub(super) fn fields(path: &str) -> &'static str {
+@@ -310,8 +310,8 @@ pub(super) fn fields(path: &str) -> &'static str {
+             copy_on_select_clear_selection default_hosts disable_paste_burst effects fullscreen_transcript
              keymap model_availability_nux mouse_scroll_speed notification_condition notification_method
              notifications pet pet_anchor presets question_esc_back raw_output_mode rendering resume_cwd
-             right_click_paste screen_reader_detection_done session_picker_view show_server_version_notice
+-            right_click_paste screen_reader_detection_done session_picker_view show_server_version_notice
 -            show_tooltips sidebar_width_percent status_line status_line_provider status_line_use_colors
++            right_click_paste screen_reader_detection_done session_picker_view show_release_date show_server_version_notice
 +            show_tooltips sidebar_width_percent status_line status_line_file status_line_provider status_line_style status_line_use_colors
              terminal_resize_reflow_max_rows terminal_title theme vim_mode_default whimsy",
          "tui.effects" => "effort progress shimmer starfield title welcome",
